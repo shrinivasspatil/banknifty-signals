@@ -1,0 +1,381 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'BANKNIFTY Trading System - Lightsail Infrastructure'
+
+Parameters:
+  InstanceName:
+    Type: String
+    Default: banknifty-trading
+    Description: Name for the Lightsail instance
+  
+  BlueprintId:
+    Type: String
+    Default: ubuntu_20_04
+    Description: Lightsail blueprint ID
+  
+  BundleId:
+    Type: String
+    Default: nano_2_0
+    Description: Lightsail bundle ID ($5/month - 1GB RAM, 1 vCPU, 40GB SSD)
+    AllowedValues:
+      - nano_2_0     # $5/month
+      - micro_2_0    # $10/month
+      - small_2_0    # $20/month
+  
+  AvailabilityZone:
+    Type: String
+    Default: ap-south-1a
+    Description: Availability zone for the instance
+  
+  KeyPairName:
+    Type: String
+    Default: banknifty-key
+    Description: Name for the key pair
+  
+  StaticIpName:
+    Type: String
+    Default: banknifty-static-ip
+    Description: Name for the static IP
+  
+  GitHubRepo:
+    Type: String
+    Default: https://github.com/your-username/banknifty-signals.git
+    Description: GitHub repository URL
+  
+  ZerodhaApiKey:
+    Type: String
+    NoEcho: true
+    Description: Zerodha API Key
+  
+  ZerodhaApiSecret:
+    Type: String
+    NoEcho: true
+    Description: Zerodha API Secret
+  
+  NotificationEmail:
+    Type: String
+    Description: Email address for notifications
+  
+  GmailAppPassword:
+    Type: String
+    NoEcho: true
+    Description: Gmail app password for SMTP
+
+Resources:
+  # Key Pair for SSH access
+  LightsailKeyPair:
+    Type: AWS::Lightsail::KeyPair
+    Properties:
+      KeyPairName: !Ref KeyPairName
+
+  # Lightsail Instance
+  LightsailInstance:
+    Type: AWS::Lightsail::Instance
+    Properties:
+      InstanceName: !Ref InstanceName
+      BlueprintId: !Ref BlueprintId
+      BundleId: !Ref BundleId
+      AvailabilityZone: !Ref AvailabilityZone
+      KeyPairName: !Ref KeyPairName
+      UserData: !Base64
+        Fn::Sub: |
+          #!/bin/bash
+          
+          # Update system
+          apt-get update -y
+          apt-get upgrade -y
+          
+          # Install dependencies
+          apt-get install -y build-essential pkg-config libssl-dev git curl mailutils postfix
+          
+          # Install Rust
+          su - ubuntu -c "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y"
+          su - ubuntu -c "source ~/.cargo/env && rustup default stable"
+          
+          # Clone repository
+          cd /home/ubuntu
+          su - ubuntu -c "git clone ${GitHubRepo}"
+          su - ubuntu -c "cd banknifty-signals && source ~/.cargo/env && cargo build --release"
+          
+          # Create environment file
+          cat > /home/ubuntu/banknifty-signals/.env << EOF
+          ZERODHA_API_KEY=${ZerodhaApiKey}
+          ZERODHA_API_SECRET=${ZerodhaApiSecret}
+          ZERODHA_ACCESS_TOKEN=update_daily
+          ENVIRONMENT=production
+          EOF
+          
+          chown ubuntu:ubuntu /home/ubuntu/banknifty-signals/.env
+          chmod 600 /home/ubuntu/banknifty-signals/.env
+          
+          # Configure Postfix for Gmail SMTP
+          cat >> /etc/postfix/main.cf << EOF
+          relayhost = [smtp.gmail.com]:587
+          smtp_sasl_auth_enable = yes
+          smtp_sasl_password_maps = hash:/etc/postfix/sasl_passwd
+          smtp_sasl_security_options = noanonymous
+          smtp_tls_security_level = encrypt
+          EOF
+          
+          # Create SMTP credentials
+          echo "[smtp.gmail.com]:587 ${NotificationEmail}:${GmailAppPassword}" > /etc/postfix/sasl_passwd
+          chmod 600 /etc/postfix/sasl_passwd
+          postmap /etc/postfix/sasl_passwd
+          systemctl restart postfix
+          
+          # Create notification script
+          cat > /home/ubuntu/send_notification.sh << 'EOF'
+          #!/bin/bash
+          EMAIL="${NotificationEmail}"
+          SUBJECT="$1"
+          MESSAGE="$2"
+          echo "$MESSAGE" | mail -s "$SUBJECT" "$EMAIL"
+          EOF
+          
+          chmod +x /home/ubuntu/send_notification.sh
+          chown ubuntu:ubuntu /home/ubuntu/send_notification.sh
+          
+          # Create token update script
+          cat > /home/ubuntu/update_token_with_email.sh << 'EOF'
+          #!/bin/bash
+          if [ "$1" = "" ]; then
+              echo "Usage: ./update_token_with_email.sh <new_access_token>"
+              exit 1
+          fi
+          
+          NEW_TOKEN=$1
+          ENV_FILE="/home/ubuntu/banknifty-signals/.env"
+          EMAIL_SCRIPT="/home/ubuntu/send_notification.sh"
+          
+          # Update token
+          sed -i "s/ZERODHA_ACCESS_TOKEN=.*/ZERODHA_ACCESS_TOKEN=$NEW_TOKEN/" $ENV_FILE
+          
+          # Test token validity
+          cd /home/ubuntu/banknifty-signals
+          if timeout 30 ~/.cargo/bin/cargo run --release --bin signal_generator > /tmp/token_test.log 2>&1; then
+              # Success
+              systemctl restart trading.service
+              $EMAIL_SCRIPT "✅ Token Updated Successfully" "$(cat <<EOFMSG
+          BANKNIFTY Trading System
+          
+          ✅ Access token updated and validated successfully
+          ✅ Trading service restarted
+          ⏰ Time: $(date)
+          🔄 Token will expire in 24 hours
+          
+          Next update needed: $(date -d '+1 day' '+%Y-%m-%d 8:30 AM')
+          EOFMSG
+          )"
+              echo "✅ Token updated successfully - email sent"
+          else
+              # Failed
+              $EMAIL_SCRIPT "❌ Token Validation Failed" "$(cat <<EOFMSG
+          BANKNIFTY Trading System - ERROR
+          
+          ❌ Access token validation failed
+          ⚠️  Trading service NOT restarted
+          ⏰ Time: $(date)
+          
+          Error details:
+          $(cat /tmp/token_test.log)
+          
+          Please check token and try again.
+          EOFMSG
+          )"
+              echo "❌ Token validation failed - error email sent"
+          fi
+          EOF
+          
+          chmod +x /home/ubuntu/update_token_with_email.sh
+          chown ubuntu:ubuntu /home/ubuntu/update_token_with_email.sh
+          
+          # Create signal wrapper script
+          cat > /home/ubuntu/signal_wrapper.sh << 'EOF'
+          #!/bin/bash
+          cd /home/ubuntu/banknifty-signals
+          LOG_FILE="/tmp/signal_$(date +%Y%m%d_%H%M).log"
+          
+          # Run signal generator
+          if RUST_LOG=info ~/.cargo/bin/cargo run --release --bin signal_generator > $LOG_FILE 2>&1; then
+              # Check if signal was generated
+              if grep -q "Signal generated" $LOG_FILE; then
+                  SIGNAL_TYPE=$(grep "Signal generated" $LOG_FILE | tail -1)
+                  /home/ubuntu/send_notification.sh "📊 Signal Generated" "$(cat <<EOFMSG
+          BANKNIFTY Signal Alert
+          
+          📊 $SIGNAL_TYPE
+          ⏰ Time: $(date)
+          💹 Market: Active
+          
+          Signal details in logs.
+          EOFMSG
+          )"
+              fi
+              
+              # Check for errors
+              if grep -qi "error\|failed\|panic" $LOG_FILE; then
+                  /home/ubuntu/send_notification.sh "⚠️ Signal Generation Warning" "$(cat <<EOFMSG
+          BANKNIFTY Trading System
+          
+          ⚠️ Warning detected during signal generation
+          ⏰ Time: $(date)
+          
+          Check logs for details:
+          $(grep -i "error\|failed" $LOG_FILE | head -3)
+          EOFMSG
+          )"
+              fi
+          else
+              # Complete failure
+              /home/ubuntu/send_notification.sh "❌ Signal Generation Failed" "$(cat <<EOFMSG
+          BANKNIFTY Trading System - CRITICAL
+          
+          ❌ Signal generation completely failed
+          ⏰ Time: $(date)
+          🚨 Immediate attention required
+          
+          Error details:
+          $(tail -10 $LOG_FILE)
+          EOFMSG
+          )"
+          fi
+          EOF
+          
+          chmod +x /home/ubuntu/signal_wrapper.sh
+          chown ubuntu:ubuntu /home/ubuntu/signal_wrapper.sh
+          
+          # Create systemd service
+          cat > /etc/systemd/system/trading.service << EOF
+          [Unit]
+          Description=BANKNIFTY Trading Signal Generator
+          After=network.target
+          
+          [Service]
+          Type=simple
+          User=ubuntu
+          WorkingDirectory=/home/ubuntu/banknifty-signals
+          Environment=RUST_LOG=info
+          ExecStart=/home/ubuntu/.cargo/bin/cargo run --release --bin signal_generator
+          Restart=always
+          RestartSec=10
+          
+          [Install]
+          WantedBy=multi-user.target
+          EOF
+          
+          systemctl daemon-reload
+          systemctl enable trading.service
+          
+          # Setup cron jobs for ubuntu user
+          su - ubuntu -c "crontab << 'EOFCRON'
+          # Signal generation every 5 minutes during market hours (9:15 AM to 3:30 PM IST)
+          */5 9-15 * * 1-5 /home/ubuntu/signal_wrapper.sh
+          
+          # Daily notifications
+          0 9 * * 1-5 /home/ubuntu/send_notification.sh \"🚀 Trading Day Started\" \"BANKNIFTY system active - monitoring for signals\"
+          35 15 * * 1-5 /home/ubuntu/send_notification.sh \"📊 Trading Day Complete\" \"BANKNIFTY market closed - system in standby\"
+          EOFCRON"
+          
+          # Create logrotate config
+          cat > /etc/logrotate.d/trading << EOF
+          /home/ubuntu/trading.log {
+              daily
+              rotate 7
+              compress
+              missingok
+              notifempty
+              create 644 ubuntu ubuntu
+          }
+          EOF
+          
+          # Send deployment completion email
+          su - ubuntu -c "/home/ubuntu/send_notification.sh '🚀 Lightsail Deployment Complete' 'BANKNIFTY Trading System has been deployed successfully on AWS Lightsail. Update your access token to start trading.'"
+          
+          # Create deployment info file
+          cat > /home/ubuntu/deployment-info.txt << EOF
+          BANKNIFTY Trading System - Deployment Info
+          =========================================
+          
+          Deployed: $(date)
+          Instance: ${InstanceName}
+          Bundle: ${BundleId}
+          Region: ${AvailabilityZone}
+          
+          Next Steps:
+          1. Update access token: ./update_token_with_email.sh <token>
+          2. Check service: sudo systemctl status trading.service
+          3. View logs: tail -f /home/ubuntu/trading.log
+          
+          Scripts Available:
+          - update_token_with_email.sh
+          - send_notification.sh
+          - signal_wrapper.sh
+          
+          Email notifications configured for: ${NotificationEmail}
+          EOF
+          
+          chown ubuntu:ubuntu /home/ubuntu/deployment-info.txt
+    DependsOn: LightsailKeyPair
+
+  # Static IP
+  LightsailStaticIp:
+    Type: AWS::Lightsail::StaticIp
+    Properties:
+      StaticIpName: !Ref StaticIpName
+
+  # Attach Static IP to Instance
+  LightsailStaticIpAttachment:
+    Type: AWS::Lightsail::StaticIpAttachment
+    Properties:
+      StaticIpName: !Ref StaticIpName
+      InstanceName: !Ref InstanceName
+    DependsOn:
+      - LightsailInstance
+      - LightsailStaticIp
+
+  # Open necessary ports
+  LightsailInstancePublicPorts:
+    Type: AWS::Lightsail::InstancePublicPorts
+    Properties:
+      InstanceName: !Ref InstanceName
+      PortInfos:
+        - FromPort: 22
+          ToPort: 22
+          Protocol: tcp
+          CidrListAliases:
+            - lightsail-connect
+        - FromPort: 80
+          ToPort: 80
+          Protocol: tcp
+          Cidrs:
+            - 0.0.0.0/0
+        - FromPort: 443
+          ToPort: 443
+          Protocol: tcp
+          Cidrs:
+            - 0.0.0.0/0
+    DependsOn: LightsailInstance
+
+Outputs:
+  InstanceName:
+    Description: Name of the Lightsail instance
+    Value: !Ref LightsailInstance
+    Export:
+      Name: !Sub "${AWS::StackName}-InstanceName"
+
+  StaticIpAddress:
+    Description: Static IP address of the instance
+    Value: !GetAtt LightsailStaticIp.IpAddress
+    Export:
+      Name: !Sub "${AWS::StackName}-StaticIP"
+
+  SSHCommand:
+    Description: SSH command to connect to the instance
+    Value: !Sub "ssh -i ${KeyPairName}.pem ubuntu@${LightsailStaticIp.IpAddress}"
+
+  TokenUpdateCommand:
+    Description: Command to update access token
+    Value: !Sub "ssh ubuntu@${LightsailStaticIp.IpAddress} './update_token_with_email.sh <your_token>'"
+
+  DeploymentInfo:
+    Description: Deployment completion status
+    Value: "Check your email for deployment completion notification"

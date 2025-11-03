@@ -1,0 +1,46 @@
+[
+	{
+		"ParameterKey": "InstanceName",
+		"ParameterValue": "banknifty-trading"
+	},
+	{
+		"ParameterKey": "BlueprintId",
+		"ParameterValue": "ubuntu_20_04"
+	},
+	{
+		"ParameterKey": "BundleId",
+		"ParameterValue": "nano_2_0"
+	},
+	{
+		"ParameterKey": "AvailabilityZone",
+		"ParameterValue": "ap-south-1a"
+	},
+	{
+		"ParameterKey": "KeyPairName",
+		"ParameterValue": "banknifty-key"
+	},
+	{
+		"ParameterKey": "StaticIpName",
+		"ParameterValue": "banknifty-static-ip"
+	},
+	{
+		"ParameterKey": "GitHubRepo",
+		"ParameterValue": "https://github.com/shrinivasspatil/banknifty-signals.git"
+	},
+	{
+		"ParameterKey": "ZerodhaApiKey",
+		"ParameterValue": "ebrksv6c1wemxukj"
+	},
+	{
+		"ParameterKey": "ZerodhaApiSecret",
+		"ParameterValue": "94w1d14rnvglw5uqkibjsm69ehxm9jpc"
+	},
+	{
+		"ParameterKey": "NotificationEmail",
+		"ParameterValue": "srini.spatil@gmail.com"
+	},
+	{
+		"ParameterKey": "GmailAppPassword",
+		"ParameterValue": "ulct noba njvr vhxx"
+	}
+]

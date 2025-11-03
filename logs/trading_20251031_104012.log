@@ -1,0 +1,39 @@
+🚀 Starting BANKNIFTY Signal Generator - Continuous Mode
+📊 Running every 5 minutes at exact intervals (9:15, 9:20, 9:25, etc.)
+🕒 All times in IST (Indian Standard Time)
+======================================================================
+💤 Sleeping until next 5-minute interval: 10:45:00 (288s)
+
+🔄 Cycle Start: 2025-10-31 10:45:00 IST
+🕐 Running at 5-minute interval: 10:45
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T05:15:01Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T05:15:01Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 10:45:01 IST
+[2025-10-31T05:15:01Z INFO  signal_generator::weekly] 🚀 IMMEDIATE EXECUTION! PE trade for signal at 2025-10-28 11:00:00
+[2025-10-31T05:15:01Z INFO  signal_generator::weekly] 🔴 PLACING REAL ORDER IN ZERODHA ACCOUNT
+[2025-10-31T05:15:01Z INFO  signal_generator::weekly] 📊 Spot: ₹57844.40 | ATM Strike: 57800 | Option: BANKNIFTY25OCT57800PE
+[2025-10-31T05:15:01Z ERROR signal_generator::weekly] ❌ ORDER PLACEMENT FAILED: {"status":"error","message":"The instrument you are placing an order for has either expired or does not exist.","data":null,"error_type":"InputException"}
+[2025-10-31T05:15:01Z ERROR signal_generator::weekly] ❌ IMMEDIATE TRADE EXECUTION FAILED: Order placement failed: {"status":"error","message":"The instrument you are placing an order for has either expired or does not exist.","data":null,"error_type":"InputException"}
+[2025-10-31T05:15:01Z INFO  signal_generator::weekly] 🚀 IMMEDIATE EXECUTION! CE trade for signal at 2025-10-29 12:05:00
+[2025-10-31T05:15:01Z INFO  signal_generator::weekly] 🔴 PLACING REAL ORDER IN ZERODHA ACCOUNT
+[2025-10-31T05:15:02Z INFO  signal_generator::weekly] 📊 Spot: ₹57843.65 | ATM Strike: 57800 | Option: BANKNIFTY25OCT57800CE
+[2025-10-31T05:15:02Z ERROR signal_generator::weekly] ❌ ORDER PLACEMENT FAILED: {"status":"error","message":"The instrument you are placing an order for has either expired or does not exist.","data":null,"error_type":"InputException"}
+[2025-10-31T05:15:02Z ERROR signal_generator::weekly] ❌ IMMEDIATE TRADE EXECUTION FAILED: Order placement failed: {"status":"error","message":"The instrument you are placing an order for has either expired or does not exist.","data":null,"error_type":"InputException"}
+[2025-10-31T05:15:02Z INFO  signal_generator::weekly] 🚀 IMMEDIATE EXECUTION! CE trade for signal at 2025-10-29 13:35:00
+[2025-10-31T05:15:02Z INFO  signal_generator::weekly] 🔴 PLACING REAL ORDER IN ZERODHA ACCOUNT
+[2025-10-31T05:15:02Z INFO  signal_generator::weekly] 📊 Spot: ₹57841.55 | ATM Strike: 57800 | Option: BANKNIFTY25OCT57800CE
+[2025-10-31T05:15:02Z ERROR signal_generator::weekly] ❌ ORDER PLACEMENT FAILED: {"status":"error","message":"The instrument you are placing an order for has either expired or does not exist.","data":null,"error_type":"InputException"}
+[2025-10-31T05:15:02Z ERROR signal_generator::weekly] ❌ IMMEDIATE TRADE EXECUTION FAILED: Order placement failed: {"status":"error","message":"The instrument you are placing an order for has either expired or does not exist.","data":null,"error_type":"InputException"}
+[2025-10-31T05:15:02Z INFO  signal_generator::weekly] 🚀 IMMEDIATE EXECUTION! PE trade for signal at 2025-10-31 10:20:00
+[2025-10-31T05:15:02Z INFO  signal_generator::weekly] 🔴 PLACING REAL ORDER IN ZERODHA ACCOUNT
+[2025-10-31T05:15:02Z INFO  signal_generator::weekly] 📊 Spot: ₹57841.55 | ATM Strike: 57800 | Option: BANKNIFTY25OCT57800PE
+[2025-10-31T05:15:03Z ERROR signal_generator::weekly] ❌ ORDER PLACEMENT FAILED: {"status":"error","message":"The instrument you are placing an order for has either expired or does not exist.","data":null,"error_type":"InputException"}
+[2025-10-31T05:15:03Z ERROR signal_generator::weekly] ❌ IMMEDIATE TRADE EXECUTION FAILED: Order placement failed: {"status":"error","message":"The instrument you are placing an order for has either expired or does not exist.","data":null,"error_type":"InputException"}
+⚡ Cycle completed in 2640ms
+💤 Sleeping until next 5-minute interval: 10:50:00 (297s)

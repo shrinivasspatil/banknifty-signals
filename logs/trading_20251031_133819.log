@@ -1,0 +1,311 @@
+🚀 Starting BANKNIFTY Signal Generator - Continuous Mode
+📊 Running every 5 minutes at exact intervals (9:15, 9:20, 9:25, etc.)
+🕒 All times in IST (Indian Standard Time)
+======================================================================
+💤 Sleeping until next 5-minute interval: 13:40:00 (99s)
+
+🔄 Cycle Start: 2025-10-31 13:40:00 IST
+🕐 Running at 5-minute interval: 13:40
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T08:10:01Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T08:10:01Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 13:40:01 IST
+[2025-10-31T08:10:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-28 11:00 (current: 2025-10-31 13:40)
+[2025-10-31T08:10:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 12:05 (current: 2025-10-31 13:40)
+[2025-10-31T08:10:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 13:35 (current: 2025-10-31 13:40)
+[2025-10-31T08:10:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-31 10:20 (current: 2025-10-31 13:40)
+⚡ Cycle completed in 1144ms
+💤 Sleeping until next 5-minute interval: 13:45:00 (299s)
+
+🔄 Cycle Start: 2025-10-31 13:45:00 IST
+🕐 Running at 5-minute interval: 13:45
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T08:15:02Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T08:15:02Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 13:45:02 IST
+[2025-10-31T08:15:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-28 11:00 (current: 2025-10-31 13:45)
+[2025-10-31T08:15:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 12:05 (current: 2025-10-31 13:45)
+[2025-10-31T08:15:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 13:35 (current: 2025-10-31 13:45)
+[2025-10-31T08:15:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-31 10:20 (current: 2025-10-31 13:45)
+⚡ Cycle completed in 1820ms
+💤 Sleeping until next 5-minute interval: 13:50:00 (298s)
+
+🔄 Cycle Start: 2025-10-31 13:50:00 IST
+🕐 Running at 5-minute interval: 13:50
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T08:20:00Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T08:20:00Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 13:50:00 IST
+[2025-10-31T08:20:00Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-28 11:00 (current: 2025-10-31 13:50)
+[2025-10-31T08:20:00Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 12:05 (current: 2025-10-31 13:50)
+[2025-10-31T08:20:00Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 13:35 (current: 2025-10-31 13:50)
+[2025-10-31T08:20:00Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-31 10:20 (current: 2025-10-31 13:50)
+⚡ Cycle completed in 376ms
+💤 Sleeping until next 5-minute interval: 13:55:00 (300s)
+
+🔄 Cycle Start: 2025-10-31 13:55:00 IST
+🕐 Running at 5-minute interval: 13:55
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T08:25:01Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T08:25:01Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 13:55:01 IST
+[2025-10-31T08:25:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-28 11:00 (current: 2025-10-31 13:55)
+[2025-10-31T08:25:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 12:05 (current: 2025-10-31 13:55)
+[2025-10-31T08:25:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 13:35 (current: 2025-10-31 13:55)
+[2025-10-31T08:25:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-31 10:20 (current: 2025-10-31 13:55)
+⚡ Cycle completed in 1356ms
+💤 Sleeping until next 5-minute interval: 14:00:00 (299s)
+
+🔄 Cycle Start: 2025-10-31 14:00:00 IST
+🕐 Running at 5-minute interval: 14:00
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T08:30:02Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T08:30:02Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 14:00:02 IST
+[2025-10-31T08:30:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-28 11:00 (current: 2025-10-31 14:00)
+[2025-10-31T08:30:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 12:05 (current: 2025-10-31 14:00)
+[2025-10-31T08:30:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 13:35 (current: 2025-10-31 14:00)
+[2025-10-31T08:30:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-31 10:20 (current: 2025-10-31 14:00)
+⚡ Cycle completed in 1318ms
+💤 Sleeping until next 5-minute interval: 14:05:00 (298s)
+
+🔄 Cycle Start: 2025-10-31 14:05:00 IST
+🕐 Running at 5-minute interval: 14:05
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T08:35:02Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T08:35:02Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 14:05:02 IST
+[2025-10-31T08:35:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-28 11:00 (current: 2025-10-31 14:05)
+[2025-10-31T08:35:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 12:05 (current: 2025-10-31 14:05)
+[2025-10-31T08:35:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 13:35 (current: 2025-10-31 14:05)
+[2025-10-31T08:35:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-31 10:20 (current: 2025-10-31 14:05)
+⚡ Cycle completed in 2176ms
+💤 Sleeping until next 5-minute interval: 14:10:00 (298s)
+
+🔄 Cycle Start: 2025-10-31 14:10:00 IST
+🕐 Running at 5-minute interval: 14:10
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T08:40:01Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T08:40:01Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 14:10:01 IST
+[2025-10-31T08:40:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-28 11:00 (current: 2025-10-31 14:10)
+[2025-10-31T08:40:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 12:05 (current: 2025-10-31 14:10)
+[2025-10-31T08:40:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 13:35 (current: 2025-10-31 14:10)
+[2025-10-31T08:40:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-31 10:20 (current: 2025-10-31 14:10)
+⚡ Cycle completed in 1265ms
+💤 Sleeping until next 5-minute interval: 14:15:00 (299s)
+
+🔄 Cycle Start: 2025-10-31 14:15:00 IST
+🕐 Running at 5-minute interval: 14:15
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T08:45:02Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T08:45:02Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 14:15:02 IST
+[2025-10-31T08:45:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-28 11:00 (current: 2025-10-31 14:15)
+[2025-10-31T08:45:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 12:05 (current: 2025-10-31 14:15)
+[2025-10-31T08:45:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 13:35 (current: 2025-10-31 14:15)
+[2025-10-31T08:45:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-31 10:20 (current: 2025-10-31 14:15)
+⚡ Cycle completed in 1414ms
+💤 Sleeping until next 5-minute interval: 14:20:00 (298s)
+
+🔄 Cycle Start: 2025-10-31 14:19:59 IST
+🕐 Running at 5-minute interval: 14:19
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T08:50:00Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T08:50:00Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 14:20:00 IST
+[2025-10-31T08:50:00Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-28 11:00 (current: 2025-10-31 14:20)
+[2025-10-31T08:50:00Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 12:05 (current: 2025-10-31 14:20)
+[2025-10-31T08:50:00Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 13:35 (current: 2025-10-31 14:20)
+[2025-10-31T08:50:00Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-31 10:20 (current: 2025-10-31 14:20)
+⚡ Cycle completed in 798ms
+💤 Sleeping until next 5-minute interval: 14:25:00 (300s)
+
+🔄 Cycle Start: 2025-10-31 14:25:00 IST
+🕐 Running at 5-minute interval: 14:25
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T08:55:02Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T08:55:02Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 14:25:02 IST
+[2025-10-31T08:55:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-28 11:00 (current: 2025-10-31 14:25)
+[2025-10-31T08:55:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 12:05 (current: 2025-10-31 14:25)
+[2025-10-31T08:55:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 13:35 (current: 2025-10-31 14:25)
+[2025-10-31T08:55:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-31 10:20 (current: 2025-10-31 14:25)
+⚡ Cycle completed in 1593ms
+💤 Sleeping until next 5-minute interval: 14:30:00 (298s)
+
+🔄 Cycle Start: 2025-10-31 14:30:00 IST
+🕐 Running at 5-minute interval: 14:30
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T09:00:01Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T09:00:01Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 14:30:01 IST
+[2025-10-31T09:00:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-28 11:00 (current: 2025-10-31 14:30)
+[2025-10-31T09:00:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 12:05 (current: 2025-10-31 14:30)
+[2025-10-31T09:00:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 13:35 (current: 2025-10-31 14:30)
+[2025-10-31T09:00:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-31 10:20 (current: 2025-10-31 14:30)
+⚡ Cycle completed in 712ms
+💤 Sleeping until next 5-minute interval: 14:35:00 (299s)
+
+🔄 Cycle Start: 2025-10-31 14:35:00 IST
+🕐 Running at 5-minute interval: 14:35
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T09:05:01Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T09:05:01Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 14:35:01 IST
+[2025-10-31T09:05:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-28 11:00 (current: 2025-10-31 14:35)
+[2025-10-31T09:05:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 12:05 (current: 2025-10-31 14:35)
+[2025-10-31T09:05:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 13:35 (current: 2025-10-31 14:35)
+[2025-10-31T09:05:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-31 10:20 (current: 2025-10-31 14:35)
+⚡ Cycle completed in 1525ms
+💤 Sleeping until next 5-minute interval: 14:40:00 (299s)
+
+🔄 Cycle Start: 2025-10-31 14:40:00 IST
+🕐 Running at 5-minute interval: 14:40
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T09:10:01Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T09:10:01Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 14:40:01 IST
+[2025-10-31T09:10:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-28 11:00 (current: 2025-10-31 14:40)
+[2025-10-31T09:10:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 12:05 (current: 2025-10-31 14:40)
+[2025-10-31T09:10:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 13:35 (current: 2025-10-31 14:40)
+[2025-10-31T09:10:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-31 10:20 (current: 2025-10-31 14:40)
+⚡ Cycle completed in 664ms
+💤 Sleeping until next 5-minute interval: 14:45:00 (299s)
+
+🔄 Cycle Start: 2025-10-31 14:45:00 IST
+🕐 Running at 5-minute interval: 14:45
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T09:15:01Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T09:15:01Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 14:45:01 IST
+[2025-10-31T09:15:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-28 11:00 (current: 2025-10-31 14:45)
+[2025-10-31T09:15:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 12:05 (current: 2025-10-31 14:45)
+[2025-10-31T09:15:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 13:35 (current: 2025-10-31 14:45)
+[2025-10-31T09:15:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-31 10:20 (current: 2025-10-31 14:45)
+⚡ Cycle completed in 1611ms
+💤 Sleeping until next 5-minute interval: 14:50:00 (299s)
+
+🔄 Cycle Start: 2025-10-31 14:50:00 IST
+🕐 Running at 5-minute interval: 14:50
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T09:20:01Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T09:20:01Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 14:50:01 IST
+[2025-10-31T09:20:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-28 11:00 (current: 2025-10-31 14:50)
+[2025-10-31T09:20:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 12:05 (current: 2025-10-31 14:50)
+[2025-10-31T09:20:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 13:35 (current: 2025-10-31 14:50)
+[2025-10-31T09:20:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-31 10:20 (current: 2025-10-31 14:50)
+⚡ Cycle completed in 436ms
+💤 Sleeping until next 5-minute interval: 14:55:00 (299s)
+
+🔄 Cycle Start: 2025-10-31 14:55:00 IST
+🕐 Running at 5-minute interval: 14:55
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T09:25:02Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T09:25:02Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 14:55:02 IST
+[2025-10-31T09:25:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-28 11:00 (current: 2025-10-31 14:55)
+[2025-10-31T09:25:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 12:05 (current: 2025-10-31 14:55)
+[2025-10-31T09:25:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 13:35 (current: 2025-10-31 14:55)
+[2025-10-31T09:25:02Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-31 10:20 (current: 2025-10-31 14:55)
+⚡ Cycle completed in 2216ms
+💤 Sleeping until next 5-minute interval: 15:00:00 (298s)
+
+🔄 Cycle Start: 2025-10-31 15:00:00 IST
+🕐 Running at 5-minute interval: 15:00
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T09:30:01Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T09:30:01Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 15:00:01 IST
+[2025-10-31T09:30:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-28 11:00 (current: 2025-10-31 15:00)
+[2025-10-31T09:30:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 12:05 (current: 2025-10-31 15:00)
+[2025-10-31T09:30:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: CE at 2025-10-29 13:35 (current: 2025-10-31 15:00)
+[2025-10-31T09:30:01Z INFO  signal_generator::weekly] ⏰ SKIPPING OLD SIGNAL: PE at 2025-10-31 10:20 (current: 2025-10-31 15:00)
+⚡ Cycle completed in 562ms
+💤 Sleeping until next 5-minute interval: 15:05:00 (299s)

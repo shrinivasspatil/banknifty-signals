@@ -1,0 +1,105 @@
+🚀 Starting BANKNIFTY Signal Generator - Continuous Mode
+📊 Running every 5 minutes at exact intervals (9:15, 9:20, 9:25, etc.)
+🕒 All times in IST (Indian Standard Time)
+======================================================================
+💤 Sleeping until next 5-minute interval: 10:50:00 (12s)
+
+🔄 Cycle Start: 2025-10-31 10:50:00 IST
+🕐 Running at 5-minute interval: 10:50
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T05:20:00Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T05:20:00Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 10:50:00 IST
+[2025-10-31T05:20:00Z INFO  signal_generator::weekly] 🚀 IMMEDIATE EXECUTION! PE trade for signal at 2025-10-28 11:00:00
+[2025-10-31T05:20:00Z INFO  signal_generator::weekly] 🔴 PLACING REAL ORDER IN ZERODHA ACCOUNT
+[2025-10-31T05:20:00Z INFO  signal_generator::weekly] 📊 Spot: ₹57844.30 | ATM Strike: 57800 | Option: BANKNIFTY25NOV57800PE
+[2025-10-31T05:20:01Z INFO  signal_generator::weekly] ✅ REAL ORDER PLACED SUCCESSFULLY!
+[2025-10-31T05:20:01Z INFO  signal_generator::weekly] 📋 Order ID: 251031220434525
+[2025-10-31T05:20:01Z INFO  signal_generator::weekly] 🎯 Symbol: BANKNIFTY25NOV57800PE
+[2025-10-31T05:20:01Z INFO  signal_generator::weekly] 📈 Quantity: 70 shares (2 lots)
+[2025-10-31T05:20:01Z INFO  signal_generator::weekly] 💰 Order Type: MIS BUY
+[2025-10-31T05:20:01Z INFO  signal_generator::weekly] ✅ TRADE EXECUTED IMMEDIATELY: PE ₹+0.00
+[2025-10-31T05:20:01Z INFO  signal_generator::weekly] 🚀 IMMEDIATE EXECUTION! CE trade for signal at 2025-10-29 12:05:00
+[2025-10-31T05:20:01Z INFO  signal_generator::weekly] 🔴 PLACING REAL ORDER IN ZERODHA ACCOUNT
+[2025-10-31T05:20:01Z INFO  signal_generator::weekly] 📊 Spot: ₹57844.30 | ATM Strike: 57800 | Option: BANKNIFTY25NOV57800CE
+[2025-10-31T05:20:02Z INFO  signal_generator::weekly] ✅ REAL ORDER PLACED SUCCESSFULLY!
+[2025-10-31T05:20:02Z INFO  signal_generator::weekly] 📋 Order ID: 251031220434565
+[2025-10-31T05:20:02Z INFO  signal_generator::weekly] 🎯 Symbol: BANKNIFTY25NOV57800CE
+[2025-10-31T05:20:02Z INFO  signal_generator::weekly] 📈 Quantity: 70 shares (2 lots)
+[2025-10-31T05:20:02Z INFO  signal_generator::weekly] 💰 Order Type: MIS BUY
+[2025-10-31T05:20:02Z INFO  signal_generator::weekly] ✅ TRADE EXECUTED IMMEDIATELY: CE ₹+0.00
+[2025-10-31T05:20:02Z INFO  signal_generator::weekly] 🚀 IMMEDIATE EXECUTION! CE trade for signal at 2025-10-29 13:35:00
+[2025-10-31T05:20:02Z INFO  signal_generator::weekly] 🔴 PLACING REAL ORDER IN ZERODHA ACCOUNT
+[2025-10-31T05:20:03Z INFO  signal_generator::weekly] 📊 Spot: ₹57844.90 | ATM Strike: 57800 | Option: BANKNIFTY25NOV57800CE
+[2025-10-31T05:20:03Z INFO  signal_generator::weekly] ✅ REAL ORDER PLACED SUCCESSFULLY!
+[2025-10-31T05:20:03Z INFO  signal_generator::weekly] 📋 Order ID: 251031220434606
+[2025-10-31T05:20:03Z INFO  signal_generator::weekly] 🎯 Symbol: BANKNIFTY25NOV57800CE
+[2025-10-31T05:20:03Z INFO  signal_generator::weekly] 📈 Quantity: 70 shares (2 lots)
+[2025-10-31T05:20:03Z INFO  signal_generator::weekly] 💰 Order Type: MIS BUY
+[2025-10-31T05:20:03Z INFO  signal_generator::weekly] ✅ TRADE EXECUTED IMMEDIATELY: CE ₹+0.00
+[2025-10-31T05:20:03Z INFO  signal_generator::weekly] 🚀 IMMEDIATE EXECUTION! PE trade for signal at 2025-10-31 10:20:00
+[2025-10-31T05:20:03Z INFO  signal_generator::weekly] 🔴 PLACING REAL ORDER IN ZERODHA ACCOUNT
+[2025-10-31T05:20:03Z INFO  signal_generator::weekly] 📊 Spot: ₹57843.70 | ATM Strike: 57800 | Option: BANKNIFTY25NOV57800PE
+[2025-10-31T05:20:03Z INFO  signal_generator::weekly] ✅ REAL ORDER PLACED SUCCESSFULLY!
+[2025-10-31T05:20:03Z INFO  signal_generator::weekly] 📋 Order ID: 251031220434627
+[2025-10-31T05:20:03Z INFO  signal_generator::weekly] 🎯 Symbol: BANKNIFTY25NOV57800PE
+[2025-10-31T05:20:03Z INFO  signal_generator::weekly] 📈 Quantity: 70 shares (2 lots)
+[2025-10-31T05:20:03Z INFO  signal_generator::weekly] 💰 Order Type: MIS BUY
+[2025-10-31T05:20:03Z INFO  signal_generator::weekly] ✅ TRADE EXECUTED IMMEDIATELY: PE ₹+0.00
+⚡ Cycle completed in 3625ms
+💤 Sleeping until next 5-minute interval: 10:55:00 (297s)
+
+🔄 Cycle Start: 2025-10-31 10:55:00 IST
+🕐 Running at 5-minute interval: 10:55
+📈 BANKNIFTY25NOVFUT generated 2 signals
+📈 BANKNIFTY25DECFUT generated 2 signals
+🎯 NEW SIGNALS DETECTED:
+  📍 2025-10-28 11:00:00 IST - PE signal
+  📍 2025-10-29 12:05:00 IST - CE signal
+  📍 2025-10-29 13:35:00 IST - CE signal
+  📍 2025-10-31 10:20:00 IST - PE signal
+[2025-10-31T05:25:04Z INFO  signal_generator::weekly] 📨 Received 4 signals from main.rs
+[2025-10-31T05:25:04Z INFO  signal_generator::weekly] 🕐 Current time: 2025-10-31 10:55:04 IST
+[2025-10-31T05:25:04Z INFO  signal_generator::weekly] 🚀 IMMEDIATE EXECUTION! PE trade for signal at 2025-10-28 11:00:00
+[2025-10-31T05:25:04Z INFO  signal_generator::weekly] 🔴 PLACING REAL ORDER IN ZERODHA ACCOUNT
+[2025-10-31T05:25:05Z INFO  signal_generator::weekly] 📊 Spot: ₹57792.60 | ATM Strike: 57800 | Option: BANKNIFTY25NOV57800PE
+[2025-10-31T05:25:08Z INFO  signal_generator::weekly] ✅ REAL ORDER PLACED SUCCESSFULLY!
+[2025-10-31T05:25:08Z INFO  signal_generator::weekly] 📋 Order ID: 251031220447425
+[2025-10-31T05:25:08Z INFO  signal_generator::weekly] 🎯 Symbol: BANKNIFTY25NOV57800PE
+[2025-10-31T05:25:08Z INFO  signal_generator::weekly] 📈 Quantity: 70 shares (2 lots)
+[2025-10-31T05:25:08Z INFO  signal_generator::weekly] 💰 Order Type: MIS BUY
+[2025-10-31T05:25:08Z INFO  signal_generator::weekly] ✅ TRADE EXECUTED IMMEDIATELY: PE ₹+0.00
+[2025-10-31T05:25:08Z INFO  signal_generator::weekly] 🚀 IMMEDIATE EXECUTION! CE trade for signal at 2025-10-29 12:05:00
+[2025-10-31T05:25:08Z INFO  signal_generator::weekly] 🔴 PLACING REAL ORDER IN ZERODHA ACCOUNT
+[2025-10-31T05:25:12Z INFO  signal_generator::weekly] 📊 Spot: ₹57793.85 | ATM Strike: 57800 | Option: BANKNIFTY25NOV57800CE
+[2025-10-31T05:25:14Z INFO  signal_generator::weekly] ✅ REAL ORDER PLACED SUCCESSFULLY!
+[2025-10-31T05:25:14Z INFO  signal_generator::weekly] 📋 Order ID: 251031220447644
+[2025-10-31T05:25:14Z INFO  signal_generator::weekly] 🎯 Symbol: BANKNIFTY25NOV57800CE
+[2025-10-31T05:25:14Z INFO  signal_generator::weekly] 📈 Quantity: 70 shares (2 lots)
+[2025-10-31T05:25:14Z INFO  signal_generator::weekly] 💰 Order Type: MIS BUY
+[2025-10-31T05:25:14Z INFO  signal_generator::weekly] ✅ TRADE EXECUTED IMMEDIATELY: CE ₹+0.00
+[2025-10-31T05:25:14Z INFO  signal_generator::weekly] 🚀 IMMEDIATE EXECUTION! CE trade for signal at 2025-10-29 13:35:00
+[2025-10-31T05:25:14Z INFO  signal_generator::weekly] 🔴 PLACING REAL ORDER IN ZERODHA ACCOUNT
+[2025-10-31T05:25:15Z INFO  signal_generator::weekly] 📊 Spot: ₹57796.50 | ATM Strike: 57800 | Option: BANKNIFTY25NOV57800CE
+[2025-10-31T05:25:17Z INFO  signal_generator::weekly] ✅ REAL ORDER PLACED SUCCESSFULLY!
+[2025-10-31T05:25:17Z INFO  signal_generator::weekly] 📋 Order ID: 251031220447781
+[2025-10-31T05:25:17Z INFO  signal_generator::weekly] 🎯 Symbol: BANKNIFTY25NOV57800CE
+[2025-10-31T05:25:17Z INFO  signal_generator::weekly] 📈 Quantity: 70 shares (2 lots)
+[2025-10-31T05:25:17Z INFO  signal_generator::weekly] 💰 Order Type: MIS BUY
+[2025-10-31T05:25:17Z INFO  signal_generator::weekly] ✅ TRADE EXECUTED IMMEDIATELY: CE ₹+0.00
+[2025-10-31T05:25:17Z INFO  signal_generator::weekly] 🚀 IMMEDIATE EXECUTION! PE trade for signal at 2025-10-31 10:20:00
+[2025-10-31T05:25:17Z INFO  signal_generator::weekly] 🔴 PLACING REAL ORDER IN ZERODHA ACCOUNT
+[2025-10-31T05:25:17Z INFO  signal_generator::weekly] 📊 Spot: ₹57792.45 | ATM Strike: 57800 | Option: BANKNIFTY25NOV57800PE
+[2025-10-31T05:25:19Z INFO  signal_generator::weekly] ✅ REAL ORDER PLACED SUCCESSFULLY!
+[2025-10-31T05:25:19Z INFO  signal_generator::weekly] 📋 Order ID: 251031220447903
+[2025-10-31T05:25:19Z INFO  signal_generator::weekly] 🎯 Symbol: BANKNIFTY25NOV57800PE
+[2025-10-31T05:25:19Z INFO  signal_generator::weekly] 📈 Quantity: 70 shares (2 lots)
+[2025-10-31T05:25:19Z INFO  signal_generator::weekly] 💰 Order Type: MIS BUY
+[2025-10-31T05:25:19Z INFO  signal_generator::weekly] ✅ TRADE EXECUTED IMMEDIATELY: PE ₹+0.00
+⚡ Cycle completed in 18586ms
+💤 Sleeping until next 5-minute interval: 11:00:00 (281s)
