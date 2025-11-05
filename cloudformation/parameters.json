@@ -5,11 +5,11 @@
 	},
 	{
 		"ParameterKey": "BlueprintId",
-		"ParameterValue": "ubuntu_20_04"
+		"ParameterValue": "ubuntu_22_04"
 	},
 	{
 		"ParameterKey": "BundleId",
-		"ParameterValue": "nano_2_0"
+		"ParameterValue": "small_3_1"
 	},
 	{
 		"ParameterKey": "AvailabilityZone",

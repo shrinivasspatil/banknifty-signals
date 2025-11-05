@@ -9,17 +9,17 @@ Parameters:
   
   BlueprintId:
     Type: String
-    Default: ubuntu_20_04
+    Default: ubuntu_22_04
     Description: Lightsail blueprint ID
   
   BundleId:
     Type: String
-    Default: nano_2_0
-    Description: Lightsail bundle ID ($5/month - 1GB RAM, 1 vCPU, 40GB SSD)
+    Default: nano_3_1
+    Description: Lightsail bundle ID ($5/month - 0.5GB RAM, 2 vCPU, 20GB SSD)
     AllowedValues:
-      - nano_2_0     # $5/month
-      - micro_2_0    # $10/month
-      - small_2_0    # $20/month
+      - nano_3_1     # $5/month
+      - micro_3_1    # $7/month
+      - small_3_1    # $12/month
   
   AvailabilityZone:
     Type: String
@@ -61,13 +61,7 @@ Parameters:
     Description: Gmail app password for SMTP
 
 Resources:
-  # Key Pair for SSH access
-  LightsailKeyPair:
-    Type: AWS::Lightsail::KeyPair
-    Properties:
-      KeyPairName: !Ref KeyPairName
-
-  # Lightsail Instance
+  # Lightsail Instance (key pair created automatically)
   LightsailInstance:
     Type: AWS::Lightsail::Instance
     Properties:
@@ -75,7 +69,6 @@ Resources:
       BlueprintId: !Ref BlueprintId
       BundleId: !Ref BundleId
       AvailabilityZone: !Ref AvailabilityZone
-      KeyPairName: !Ref KeyPairName
       UserData: !Base64
         Fn::Sub: |
           #!/bin/bash
@@ -314,46 +307,11 @@ Resources:
           EOF
           
           chown ubuntu:ubuntu /home/ubuntu/deployment-info.txt
-    DependsOn: LightsailKeyPair
-
   # Static IP
   LightsailStaticIp:
     Type: AWS::Lightsail::StaticIp
     Properties:
       StaticIpName: !Ref StaticIpName
-
-  # Attach Static IP to Instance
-  LightsailStaticIpAttachment:
-    Type: AWS::Lightsail::StaticIpAttachment
-    Properties:
-      StaticIpName: !Ref StaticIpName
-      InstanceName: !Ref InstanceName
-    DependsOn:
-      - LightsailInstance
-      - LightsailStaticIp
-
-  # Open necessary ports
-  LightsailInstancePublicPorts:
-    Type: AWS::Lightsail::InstancePublicPorts
-    Properties:
-      InstanceName: !Ref InstanceName
-      PortInfos:
-        - FromPort: 22
-          ToPort: 22
-          Protocol: tcp
-          CidrListAliases:
-            - lightsail-connect
-        - FromPort: 80
-          ToPort: 80
-          Protocol: tcp
-          Cidrs:
-            - 0.0.0.0/0
-        - FromPort: 443
-          ToPort: 443
-          Protocol: tcp
-          Cidrs:
-            - 0.0.0.0/0
-    DependsOn: LightsailInstance
 
 Outputs:
   InstanceName:
@@ -369,12 +327,12 @@ Outputs:
       Name: !Sub "${AWS::StackName}-StaticIP"
 
   SSHCommand:
-    Description: SSH command to connect to the instance
-    Value: !Sub "ssh -i ${KeyPairName}.pem ubuntu@${LightsailStaticIp.IpAddress}"
+    Description: SSH command to connect to the instance (download key from Lightsail console)
+    Value: !Sub "ssh -i lightsail-key.pem ubuntu@${LightsailStaticIp.IpAddress}"
 
   TokenUpdateCommand:
     Description: Command to update access token
-    Value: !Sub "ssh ubuntu@${LightsailStaticIp.IpAddress} './update_token_with_email.sh <your_token>'"
+    Value: !Sub "ssh -i lightsail-key.pem ubuntu@${LightsailStaticIp.IpAddress} './update_token_with_email.sh <your_token>'"
 
   DeploymentInfo:
     Description: Deployment completion status

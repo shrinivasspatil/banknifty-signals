@@ -188,15 +188,15 @@ wait_for_instance() {
 }
 
 download_key() {
-    print_step "Downloading SSH key..."
+    print_step "SSH key instructions..."
     
-    # Download the private key
-    aws lightsail download-default-key-pair \
-        --region $REGION \
-        --output text > banknifty-key.pem
+    echo "To download SSH key:"
+    echo "1. Go to Lightsail console: https://lightsail.aws.amazon.com/"
+    echo "2. Click 'Account' → 'Account' → 'SSH keys'"
+    echo "3. Download the default key pair"
+    echo "4. Save as lightsail-key.pem and run: chmod 600 lightsail-key.pem"
     
-    chmod 600 banknifty-key.pem
-    print_success "SSH key saved as banknifty-key.pem"
+    print_success "SSH key download instructions provided"
 }
 
 show_next_steps() {
@@ -208,11 +208,12 @@ show_next_steps() {
     echo -e "${GREEN}Your BANKNIFTY trading system is now deployed!${NC}"
     echo ""
     echo "📍 Instance IP: $STATIC_IP"
-    echo "🔑 SSH Key: banknifty-key.pem"
+    echo "🔑 SSH Key: Download from Lightsail console"
     echo ""
     echo -e "${YELLOW}Next Steps:${NC}"
-    echo "1. Connect to your instance:"
-    echo "   ssh -i banknifty-key.pem ubuntu@$STATIC_IP"
+    echo "1. Download SSH key from Lightsail console"
+    echo "2. Connect to your instance:"
+    echo "   ssh -i lightsail-key.pem ubuntu@$STATIC_IP"
     echo ""
     echo "2. Update your GitHub repository URL in parameters.json (if needed)"
     echo ""
