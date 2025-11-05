@@ -11,8 +11,7 @@ ssh -i "LightsailDefaultKey-ap-south-1.pem" ubuntu@3.111.237.233
 # Update token in main.rs (replace 0cNRHeHZ652EzROh2DDapZY3kpSUyH43)
 sed -i 's/const ACCESS_TOKEN: &str = ".*";/const ACCESS_TOKEN: \&str = "0cNRHeHZ652EzROh2DDapZY3kpSUyH43";/' /home/ubuntu/banknifty-signals/src/main.rs
 
-# Update token in weekly.rs
-sed -i 's/access_token: ".*"\.to_string()/access_token: "0cNRHeHZ652EzROh2DDapZY3kpSUyH43".to_string()/' /home/ubuntu/banknifty-signals/src/weekly.rs
+# Note: weekly.rs no longer exists - BANKNIFTY now uses consolidated single-file architecture
 
 # Stop service, rebuild, and restart
 sudo systemctl stop trading.service
@@ -75,10 +74,9 @@ Replace `0cNRHeHZ652EzROh2DDapZY3kpSUyH43` with your actual token:
 ```bash
 NEW_TOKEN="0cNRHeHZ652EzROh2DDapZY3kpSUyH43"
 
-# Update BANKNIFTY
+# Update BANKNIFTY (consolidated architecture - no weekly.rs)
 ssh -i "LightsailDefaultKey-ap-south-1.pem" ubuntu@3.111.237.233 "
   sed -i 's/const ACCESS_TOKEN: &str = \".*\";/const ACCESS_TOKEN: \\&str = \"$NEW_TOKEN\";/' /home/ubuntu/banknifty-signals/src/main.rs
-  sed -i 's/access_token: \".*\"\.to_string()/access_token: \"$NEW_TOKEN\".to_string()/' /home/ubuntu/banknifty-signals/src/weekly.rs
   sudo systemctl stop trading.service
   cd /home/ubuntu/banknifty-signals && ~/.cargo/bin/cargo build --release
   sudo systemctl start trading.service

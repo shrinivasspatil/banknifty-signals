@@ -1,12 +1,4 @@
-/*!
-BANKNIFTY Options Signal Generator - RUST HIGH-PERFORMANCE VERSION
-Generates CE/PE signals based on technical analysis of futures data
-
-Performance: 10-100x faster than Python version
-Output: Minimal signals (Time + Side only) for execution by weekly-expiry module
-*/
-
-use chrono::{DateTime, Utc, Duration, Timelike, Local, TimeZone};
+use chrono::{DateTime, Utc, Duration, Timelike, Local, TimeZone, Datelike, Weekday};
 use reqwest::{Client, ClientBuilder};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -16,17 +8,25 @@ use std::sync::Arc;
 use std::time::Duration as StdDuration;
 use tokio::time::{sleep, Duration as TokioDuration, Instant};
 use std::sync::Mutex;
+use serde_json::{json, Value};
+use log::{info, warn, error};
 
-mod weekly;
+// Consolidated single-file module - no external dependencies
 
 const API_KEY: &str = "ebrksv6c1wemxukj";
-const ACCESS_TOKEN: &str = "vBxRuPDk5PdiSSMSFp4C8At753PaoBgj";
+const ACCESS_TOKEN: &str = "0cNRHeHZ652EzROh2DDapZY3kpSUyH43";
 const BASE_SYMBOL: &str = "BANKNIFTY";
 const CONTRACT_TYPE: &str = "FUT";
 const MONTHS_AHEAD: i32 = 2;
 const START_OFFSET: i32 = 1;
 const DATA_INTERVAL: &str = "5minute";
 const LOOKBACK_DAYS: i64 = 8;
+
+// Trade execution constants
+const LOT_SIZE: u32 = 35;
+const NUM_LOTS: u32 = 2;
+const TARGET_POINTS: f64 = 10.0;
+const STOPLOSS_POINTS: f64 = 10.0;
 
 lazy_static::lazy_static! {
     static ref SIGNAL_CACHE: Mutex<Option<(Vec<Signal>, Instant)>> = Mutex::new(None);
@@ -82,6 +82,28 @@ struct ProcessedCandle {
 struct Signal {
     time: DateTime<Local>,
     side: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct TradeResult {
+    trade_date: String,
+    trade_time: String,
+    side: String,
+    symbol: String,
+    spot_price: f64,
+    atm_strike: i32,
+    expiry: String,
+    entry_price: f64,
+    target_price: f64,
+    stoploss_price: f64,
+    exit_status: String,
+    exit_price: f64,
+    exit_time: DateTime<Local>,
+    pnl_points: f64,
+    pnl_rupees: f64,
+    lot_size: u32,
+    num_lots: u32,
+    total_quantity: u32,
 }
 
 
@@ -177,6 +199,117 @@ impl KiteClient {
             .collect();
         
         Ok(parsed_candles)
+    }
+
+    async fn get_banknifty_spot_price(&self) -> Result<f64> {
+        let url = "https://api.kite.trade/quote/ltp?i=NSE:NIFTY%20BANK";
+        
+        let response = self.client
+            .get(url)
+            .header("X-Kite-Version", "3")
+            .header("Authorization", format!("token {}:{}", self.api_key, self.access_token))
+            .send()
+            .await?;
+        
+        if !response.status().is_success() {
+            return Err(anyhow!("Failed to fetch BANKNIFTY spot price: {}", response.status()));
+        }
+        
+        let data: Value = response.json().await?;
+        
+        data["data"]["NSE:NIFTY BANK"]["last_price"]
+            .as_f64()
+            .ok_or_else(|| anyhow!("Failed to parse BANKNIFTY spot price from response"))
+    }
+
+    async fn get_option_ltp(&self, symbol: &str) -> Result<f64> {
+        let url = format!("https://api.kite.trade/quote/ltp?i=NFO:{}", symbol);
+        
+        let response = self.client
+            .get(&url)
+            .header("X-Kite-Version", "3")
+            .header("Authorization", format!("token {}:{}", self.api_key, self.access_token))
+            .send()
+            .await?;
+        
+        if !response.status().is_success() {
+            return Err(anyhow!("Failed to fetch option LTP: {}", response.status()));
+        }
+        
+        let data: Value = response.json().await?;
+        let key = format!("NFO:{}", symbol);
+        
+        data["data"][&key]["last_price"]
+            .as_f64()
+            .ok_or_else(|| anyhow!("Failed to parse option LTP from response"))
+    }
+
+    async fn place_order(&self, symbol: &str, side: &str) -> Result<TradeResult> {
+        info!("🔴 PLACING REAL ORDER IN ZERODHA ACCOUNT: {} - {}", symbol, side);
+        
+        let spot_price = self.get_banknifty_spot_price().await?;
+        let atm_strike = get_atm_strike(spot_price);
+        
+        // Get current option price for entry
+        let entry_price = self.get_option_ltp(symbol).await.unwrap_or(150.0);
+        
+        // Calculate target and stoploss prices
+        let target_price = entry_price + TARGET_POINTS;
+        let stoploss_price = entry_price - STOPLOSS_POINTS;
+        
+        let now = Local::now();
+        let total_quantity = LOT_SIZE * NUM_LOTS;
+        
+        info!("📊 Entry: ₹{:.2} | Target: ₹{:.2} | SL: ₹{:.2}", entry_price, target_price, stoploss_price);
+        
+        // PLACE ACTUAL ORDER using Kite Connect API
+        let order_params = format!(
+            "variety=regular&exchange=NFO&tradingsymbol={}&transaction_type=BUY&order_type=MARKET&quantity={}&product=MIS",
+            symbol, total_quantity
+        );
+        
+        let response = self.client
+            .post("https://api.kite.trade/orders/regular")
+            .header("X-Kite-Version", "3")
+            .header("Authorization", format!("token {}:{}", self.api_key, self.access_token))
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .body(order_params)
+            .send()
+            .await?;
+        
+        if response.status().is_success() {
+            let order_response: serde_json::Value = response.json().await?;
+            let order_id = order_response["data"]["order_id"].as_str().unwrap_or("unknown");
+            
+            info!("✅ REAL ORDER PLACED SUCCESSFULLY!");
+            info!("📋 Order ID: {}", order_id);
+            info!("🎯 Symbol: {}", symbol);
+            info!("💰 Quantity: {} shares", total_quantity);
+            
+            Ok(TradeResult {
+                trade_date: now.format("%Y-%m-%d").to_string(),
+                trade_time: now.format("%H:%M:%S").to_string(),
+                side: side.to_string(),
+                symbol: symbol.to_string(),
+                spot_price,
+                atm_strike,
+                expiry: get_nearest_expiry_date(),
+                entry_price,
+                target_price,
+                stoploss_price,
+                exit_status: "ACTIVE".to_string(),
+                exit_price: 0.0,
+                exit_time: now,
+                pnl_points: 0.0,
+                pnl_rupees: 0.0,
+                lot_size: LOT_SIZE,
+                num_lots: NUM_LOTS,
+                total_quantity,
+            })
+        } else {
+            let error_text = response.text().await?;
+            Err(anyhow!("Order placement failed: {}", error_text))
+        }
     }
 }
 
@@ -358,6 +491,36 @@ fn calculate_sma(values: &[f64], period: usize) -> Vec<f64> {
     sma
 }
 
+// Trade execution utility functions
+fn get_atm_strike(spot_price: f64) -> i32 {
+    ((spot_price / 100.0).round() * 100.0) as i32
+}
+
+fn get_nearest_expiry_date() -> String {
+    let today = chrono::Local::now().date_naive();
+    let days_to_thursday = (4 - today.weekday().num_days_from_monday()) % 7;
+    let expiry_date = if days_to_thursday == 0 {
+        today + chrono::Duration::days(7)
+    } else {
+        today + chrono::Duration::days(days_to_thursday as i64)
+    };
+    expiry_date.format("%Y-%m-%d").to_string()
+}
+
+fn create_option_symbol(spot_price: f64, side: &str) -> String {
+    let atm_strike = get_atm_strike(spot_price);
+    let today = chrono::Local::now().date_naive();
+    let days_to_thursday = (4 - today.weekday().num_days_from_monday()) % 7;
+    let expiry_date = if days_to_thursday == 0 {
+        today + chrono::Duration::days(7)
+    } else {
+        today + chrono::Duration::days(days_to_thursday as i64)
+    };
+    
+    let year = expiry_date.format("%y");
+    let month = expiry_date.format("%b").to_string().to_uppercase();
+    format!("BANKNIFTY{}{}{}{}", year, month, atm_strike, side)
+}
 
 fn get_futures_symbols() -> Vec<String> {
     let mut symbols = Vec::new();
@@ -590,13 +753,6 @@ fn apply_strategy(candles: &[ProcessedCandle]) -> Vec<Signal> {
             last_trade_time = Some(candle.date);
         }
     }
-
-    // let test_time = chrono::DateTime::parse_from_str("2025-10-27 12:05:00+05:30", "%Y-%m-%d %H:%M:%S%z")
-    //     .unwrap().with_timezone(&chrono::Utc);
-    // signals.push(Signal {
-    //     time: test_time,
-    //     side: "PE".to_string(),
-    // });
     
     signals
 }
@@ -606,6 +762,121 @@ fn convert_utc_to_ist(utc_time: DateTime<Utc>) -> DateTime<Local> {
     let ist_offset = chrono::FixedOffset::east_opt(5 * 3600 + 30 * 60).unwrap();
     let ist_datetime = ist_offset.from_utc_datetime(&utc_naive);
     ist_datetime.with_timezone(&Local)
+}
+
+// Consolidated trade execution and monitoring functions
+async fn execute_matching_signals(signals: Vec<Signal>, kite_client: &KiteClient) -> Result<()> {
+    info!("📨 Processing {} signals for trade execution", signals.len());
+    
+    let now = Local::now();
+    info!("🕐 Current time: {} IST", now.format("%Y-%m-%d %H:%M:%S"));
+    
+    for signal in signals {
+        info!("🚀 EXECUTING LIVE SIGNAL! {} trade for signal at {}", 
+            signal.side, signal.time.format("%Y-%m-%d %H:%M:%S"));
+        
+        match execute_trade(&signal, kite_client).await {
+            Ok(mut trade_result) => {
+                info!("✅ TRADE PLACED: {} - Entry: ₹{:.2}", signal.side, trade_result.entry_price);
+                
+                // Start continuous monitoring
+                if let Err(e) = monitor_trade(&mut trade_result, kite_client).await {
+                    error!("❌ Trade monitoring failed: {}", e);
+                } else {
+                    info!("✅ TRADE COMPLETED: {} - PnL: ₹{:+.2}", 
+                        trade_result.side, trade_result.pnl_rupees);
+                }
+            }
+            Err(e) => {
+                error!("❌ TRADE EXECUTION FAILED: {}", e);
+            }
+        }
+    }
+    
+    Ok(())
+}
+
+async fn execute_trade(signal: &Signal, kite_client: &KiteClient) -> Result<TradeResult> {
+    info!("🔴 LIVE OPTIONS TRADE EXECUTION");
+    
+    // Get spot price and create option symbol
+    let spot_price = kite_client.get_banknifty_spot_price().await?;
+    let option_symbol = create_option_symbol(spot_price, &signal.side);
+    
+    info!("📊 Spot Price: ₹{:.2}", spot_price);
+    info!("📊 Option Symbol: {}", option_symbol);
+    info!("📊 Side: {}", signal.side);
+    
+    // Place the order
+    let mut trade_result = kite_client.place_order(&option_symbol, &signal.side).await?;
+    trade_result.symbol = option_symbol;
+    
+    Ok(trade_result)
+}
+
+async fn monitor_trade(trade_result: &mut TradeResult, kite_client: &KiteClient) -> Result<()> {
+    info!("👁️  Starting continuous trade monitoring for {}", trade_result.symbol);
+    info!("🎯 Target: ₹{:.2} | 🛑 Stoploss: ₹{:.2}", trade_result.target_price, trade_result.stoploss_price);
+    
+    let start_time = Instant::now();
+    let timeout_duration = StdDuration::from_secs(60 * 60); // 1 hour timeout
+    
+    loop {
+        // Check for timeout
+        if start_time.elapsed() > timeout_duration {
+            trade_result.exit_status = "TIMEOUT".to_string();
+            trade_result.exit_time = Local::now();
+            trade_result.exit_price = trade_result.entry_price;
+            trade_result.pnl_points = 0.0;
+            trade_result.pnl_rupees = 0.0;
+            warn!("⏰ Trade timed out after 1 hour");
+            break;
+        }
+        
+        // Get current option price
+        match kite_client.get_option_ltp(&trade_result.symbol).await {
+            Ok(current_price) => {
+                let pnl_points = current_price - trade_result.entry_price;
+                let pnl_rupees = pnl_points * trade_result.total_quantity as f64;
+                
+                // Check target hit
+                if current_price >= trade_result.target_price {
+                    trade_result.exit_status = "TARGET_HIT".to_string();
+                    trade_result.exit_price = current_price;
+                    trade_result.exit_time = Local::now();
+                    trade_result.pnl_points = pnl_points;
+                    trade_result.pnl_rupees = pnl_rupees;
+                    info!("🎯 TARGET HIT! Exit: ₹{:.2} | PnL: ₹{:+.2}", current_price, pnl_rupees);
+                    break;
+                }
+                
+                // Check stoploss hit
+                if current_price <= trade_result.stoploss_price {
+                    trade_result.exit_status = "STOPLOSS_HIT".to_string();
+                    trade_result.exit_price = current_price;
+                    trade_result.exit_time = Local::now();
+                    trade_result.pnl_points = pnl_points;
+                    trade_result.pnl_rupees = pnl_rupees;
+                    warn!("🛑 STOPLOSS HIT! Exit: ₹{:.2} | PnL: ₹{:+.2}", current_price, pnl_rupees);
+                    break;
+                }
+                
+                // Log current status every 30 seconds
+                if start_time.elapsed().as_secs() % 30 == 0 {
+                    info!("📊 Current: ₹{:.2} | PnL: ₹{:+.2} | Time: {:.0}s", 
+                        current_price, pnl_rupees, start_time.elapsed().as_secs());
+                }
+            }
+            Err(e) => {
+                warn!("❌ Failed to get current price: {}", e);
+            }
+        }
+        
+        // Wait 1 second before next tick check
+        sleep(TokioDuration::from_secs(1)).await;
+    }
+    
+    Ok(())
 }
 
 
@@ -669,9 +940,9 @@ async fn run_continuous_monitoring() -> Result<()> {
             
             if !matching_signals.is_empty() {
                 println!("⚡ FOUND {} MATCHING SIGNALS FOR CURRENT TIME!", matching_signals.len());
-                // Pass matching signals to weekly.rs for execution
-                if let Err(e) = weekly::process_new_signals(matching_signals).await {
-                    println!("❌ Failed to pass signals to weekly.rs: {}", e);
+                // Execute trades directly (consolidated approach)
+                if let Err(e) = execute_matching_signals(matching_signals, &kite_client).await {
+                    println!("❌ Failed to execute trades: {}", e);
                 }
             } else {
                 println!("📊 No signals match current time {}", current_hour_min);
