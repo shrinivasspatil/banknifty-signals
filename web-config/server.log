@@ -1,0 +1,9 @@
+🚀 Starting BANKNIFTY Configuration Server...
+📁 Base Directory: /home/ubuntu
+📄 Config File: /home/ubuntu/web-config/config.json
+🌐 Web Interface: http://localhost:8081
+==================================================
+ * Serving Flask app 'server'
+ * Debug mode: on
+Address already in use
+Port 8081 is in use by another program. Either identify and stop that program, or start the server with a different port.

@@ -1,0 +1,596 @@
+#!/usr/bin/env python3
+"""
+BANKNIFTY Signal Generator - Configuration Server
+Standalone web interface for managing main.rs configuration
+Runs isolated without affecting application performance
+"""
+
+import json
+import re
+import subprocess
+import time
+import hashlib
+import urllib.parse
+from datetime import datetime
+from pathlib import Path
+from flask import Flask, jsonify, request, send_from_directory
+# CORS not needed for single-origin deployment
+import requests
+import psutil
+
+app = Flask(__name__)
+# CORS not needed for single-origin deployment
+
+# Configuration
+BASE_DIR = Path(__file__).parent.parent
+MAIN_RS_PATH = BASE_DIR / "src" / "main.rs"
+CONFIG_FILE = BASE_DIR / "web-config" / "config.json"
+LOG_FILE = BASE_DIR / "service.log"
+
+class ConfigManager:
+    def __init__(self):
+        self.config = self.load_config()
+        self.service_process = None
+        self.log_watchers = set()
+        
+    def load_config(self):
+        """Load configuration from file or create default"""
+        if CONFIG_FILE.exists():
+            try:
+                with open(CONFIG_FILE, 'r') as f:
+                    return json.load(f)
+            except:
+                pass
+        
+        # Create default config
+        return {
+            "api_key": "",
+            "api_secret": "",
+            "access_token": "",
+            "start_offset": 0,
+            "lot_size": 35,
+            "num_lots": 2,
+            "selected_contracts": ["current", "next", "twoMonths"],
+            "target_points": 10.0,
+            "stoploss_points": 10.0,
+            "last_updated": datetime.now().isoformat()
+        }
+    
+    def save_config(self, config):
+        """Save configuration to file"""
+        config["last_updated"] = datetime.now().isoformat()
+        self.config = config
+        
+        CONFIG_FILE.parent.mkdir(exist_ok=True)
+        with open(CONFIG_FILE, 'w') as f:
+            json.dump(config, f, indent=2)
+    
+    def read_main_rs(self):
+        """Read current values from main.rs"""
+        try:
+            with open(MAIN_RS_PATH, 'r') as f:
+                content = f.read()
+            
+            # Extract current values
+            api_key_match = re.search(r'const API_KEY: &str = "([^"]+)"', content)
+            api_secret_match = re.search(r'const API_SECRET: &str = "([^"]*)"', content)
+            token_match = re.search(r'const ACCESS_TOKEN: &str = "([^"]+)"', content)
+            offset_match = re.search(r'const START_OFFSET: i32 = (\d+)', content)
+            lot_size_match = re.search(r'const LOT_SIZE: u32 = (\d+)', content)
+            num_lots_match = re.search(r'const NUM_LOTS: u32 = (\d+)', content)
+            months_ahead_match = re.search(r'const MONTHS_AHEAD: i32 = (\d+)', content)
+            target_points_match = re.search(r'const TARGET_POINTS: f64 = ([0-9.]+)', content)
+            stoploss_points_match = re.search(r'const STOPLOSS_POINTS: f64 = ([0-9.]+)', content)
+            
+            return {
+                "api_key": api_key_match.group(1) if api_key_match else "",
+                "api_secret": api_secret_match.group(1) if api_secret_match else "",
+                "access_token": token_match.group(1) if token_match else "",
+                "start_offset": int(offset_match.group(1)) if offset_match else 1,
+                "lot_size": int(lot_size_match.group(1)) if lot_size_match else 35,
+                "num_lots": int(num_lots_match.group(1)) if num_lots_match else 2,
+                "months_ahead": int(months_ahead_match.group(1)) if months_ahead_match else 2,
+                "target_points": float(target_points_match.group(1)) if target_points_match else 10.0,
+                "stoploss_points": float(stoploss_points_match.group(1)) if stoploss_points_match else 10.0,
+                "last_updated": datetime.fromtimestamp(MAIN_RS_PATH.stat().st_mtime).isoformat()
+            }
+        except Exception as e:
+            print(f"Error reading main.rs: {e}")
+            return self.config
+    
+    def update_main_rs(self, config):
+        """Update main.rs with new configuration"""
+        try:
+            with open(MAIN_RS_PATH, 'r') as f:
+                content = f.read()
+            
+            # Update constants
+            content = re.sub(
+                r'const API_KEY: &str = "[^"]*"',
+                f'const API_KEY: &str = "{config["api_key"]}"',
+                content
+            )
+            if 'api_secret' in config:
+                content = re.sub(
+                    r'const API_SECRET: &str = "[^"]*"',
+                    f'const API_SECRET: &str = "{config["api_secret"]}"',
+                    content
+                )
+            content = re.sub(
+                r'const ACCESS_TOKEN: &str = "[^"]*"',
+                f'const ACCESS_TOKEN: &str = "{config["access_token"]}"',
+                content
+            )
+            content = re.sub(
+                r'const START_OFFSET: i32 = \d+',
+                f'const START_OFFSET: i32 = {config["start_offset"]}',
+                content
+            )
+            content = re.sub(
+                r'const LOT_SIZE: u32 = \d+',
+                f'const LOT_SIZE: u32 = {config["lot_size"]}',
+                content
+            )
+            content = re.sub(
+                r'const NUM_LOTS: u32 = \d+',
+                f'const NUM_LOTS: u32 = {config["num_lots"]}',
+                content
+            )
+            content = re.sub(
+                r'const MONTHS_AHEAD: i32 = \d+',
+                f'const MONTHS_AHEAD: i32 = {config["months_ahead"]}',
+                content
+            )
+            content = re.sub(
+                r'const TARGET_POINTS: f64 = [0-9.]+',
+                f'const TARGET_POINTS: f64 = {config["target_points"]}',
+                content
+            )
+            content = re.sub(
+                r'const STOPLOSS_POINTS: f64 = [0-9.]+',
+                f'const STOPLOSS_POINTS: f64 = {config["stoploss_points"]}',
+                content
+            )
+            
+            # Write back to file
+            with open(MAIN_RS_PATH, 'w') as f:
+                f.write(content)
+            
+            return True
+        except Exception as e:
+            print(f"Error updating main.rs: {e}")
+            return False
+    
+    def validate_kite_connection(self, api_key, access_token):
+        """Validate Kite Connect credentials"""
+        try:
+            url = "https://api.kite.trade/user/profile"
+            headers = {
+                "X-Kite-Version": "3",
+                "Authorization": f"token {api_key}:{access_token}"
+            }
+            
+            response = requests.get(url, headers=headers, timeout=10)
+            return response.status_code == 200
+        except Exception as e:
+            print(f"Kite validation error: {e}")
+            return False
+    
+    def get_service_status(self):
+        """Get current service status"""
+        try:
+            # Check if process is running
+            result = subprocess.run(
+                ["pgrep", "-f", "signal_generator.*monitor"],
+                capture_output=True,
+                text=True
+            )
+            
+            service_running = result.returncode == 0
+            
+            # Get performance metrics if service is running
+            performance = None
+            memory_usage = None
+            signals_count = None
+            last_cycle = None
+            
+            if service_running:
+                try:
+                    # Get memory usage
+                    pids = result.stdout.strip().split('\n') if result.stdout.strip() else []
+                    if pids:
+                        process = psutil.Process(int(pids[0]))
+                        memory_usage = round(process.memory_info().rss / 1024 / 1024, 1)
+                    
+                    # Try to get performance data from logs
+                    if LOG_FILE.exists():
+                        with open(LOG_FILE, 'r') as f:
+                            lines = f.readlines()[-50:]  # Last 50 lines
+                        
+                        for line in reversed(lines):
+                            if "Cycle completed in" in line:
+                                perf_match = re.search(r'(\d+)ms', line)
+                                if perf_match:
+                                    performance = int(perf_match.group(1))
+                                break
+                            
+                            if "generated" in line and "signals" in line:
+                                signal_match = re.search(r'(\d+) signals', line)
+                                if signal_match:
+                                    signals_count = int(signal_match.group(1))
+                            
+                            if "Cycle Start:" in line:
+                                time_match = re.search(r'(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})', line)
+                                if time_match:
+                                    last_cycle = time_match.group(1)
+                                break
+                
+                except Exception as e:
+                    print(f"Error getting service metrics: {e}")
+            
+            return {
+                "service_running": service_running,
+                "performance": performance,
+                "memory_usage": memory_usage,
+                "signals_count": signals_count,
+                "last_cycle": last_cycle,
+                "kite_connected": None  # Will be set by validation
+            }
+        except Exception as e:
+            print(f"Error getting service status: {e}")
+            return {
+                "service_running": False,
+                "performance": None,
+                "memory_usage": None,
+                "signals_count": None,
+                "last_cycle": None,
+                "kite_connected": None
+            }
+    
+    def rebuild_service(self):
+        """Rebuild and restart the service"""
+        try:
+            # Stop current service
+            subprocess.run(["pkill", "-f", "signal_generator.*monitor"], check=False)
+            time.sleep(2)
+            
+            # Build
+            result = subprocess.run(
+                ["cargo", "build", "--release"],
+                cwd=BASE_DIR,
+                capture_output=True,
+                text=True,
+                timeout=300  # 5 minute timeout
+            )
+            
+            if result.returncode != 0:
+                return False, f"Build failed: {result.stderr}"
+            
+            # Start service in background
+            with open(LOG_FILE, 'a') as log:
+                subprocess.Popen(
+                    ["./target/release/signal_generator", "monitor"],
+                    cwd=BASE_DIR,
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
+                    start_new_session=True
+                )
+            
+            time.sleep(3)  # Give it time to start
+            
+            # Check if it started successfully
+            result = subprocess.run(
+                ["pgrep", "-f", "signal_generator.*monitor"],
+                capture_output=True
+            )
+            
+            if result.returncode == 0:
+                return True, "Service rebuilt and started successfully"
+            else:
+                return False, "Service failed to start after rebuild"
+                
+        except subprocess.TimeoutExpired:
+            return False, "Build timeout (5 minutes exceeded)"
+        except Exception as e:
+            return False, f"Rebuild error: {str(e)}"
+    
+    def start_service(self):
+        """Start the service"""
+        try:
+            # Check if already running
+            result = subprocess.run(
+                ["pgrep", "-f", "signal_generator.*monitor"],
+                capture_output=True
+            )
+            
+            if result.returncode == 0:
+                return True, "Service is already running"
+            
+            # Start service
+            with open(LOG_FILE, 'a') as log:
+                subprocess.Popen(
+                    ["./target/release/signal_generator", "monitor"],
+                    cwd=BASE_DIR,
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
+                    start_new_session=True
+                )
+            
+            time.sleep(2)
+            
+            # Verify it started
+            result = subprocess.run(
+                ["pgrep", "-f", "signal_generator.*monitor"],
+                capture_output=True
+            )
+            
+            if result.returncode == 0:
+                return True, "Service started successfully"
+            else:
+                return False, "Service failed to start"
+                
+        except Exception as e:
+            return False, f"Start error: {str(e)}"
+    
+    def stop_service(self):
+        """Stop the service"""
+        try:
+            result = subprocess.run(
+                ["pkill", "-f", "signal_generator.*monitor"],
+                capture_output=True
+            )
+            
+            time.sleep(2)
+            
+            # Verify it stopped
+            result = subprocess.run(
+                ["pgrep", "-f", "signal_generator.*monitor"],
+                capture_output=True
+            )
+            
+            if result.returncode != 0:
+                return True, "Service stopped successfully"
+            else:
+                return False, "Service failed to stop"
+                
+        except Exception as e:
+            return False, f"Stop error: {str(e)}"
+    
+    def generate_access_token(self, api_key, api_secret, request_token):
+        """Generate access token using request token"""
+        try:
+            # Create checksum for Kite API
+            checksum_string = f"{api_key}{request_token}{api_secret}"
+            checksum = hashlib.sha256(checksum_string.encode()).hexdigest()
+            
+            # Prepare data for token generation
+            url = "https://api.kite.trade/session/token"
+            data = {
+                "api_key": api_key,
+                "request_token": request_token,
+                "checksum": checksum
+            }
+            
+            response = requests.post(url, data=data, timeout=10)
+            
+            if response.status_code == 200:
+                result = response.json()
+                if result.get("status") == "success":
+                    return True, result["data"]["access_token"]
+                else:
+                    return False, result.get("message", "Token generation failed")
+            else:
+                return False, f"API Error: {response.status_code}"
+                
+        except Exception as e:
+            return False, f"Token generation error: {str(e)}"
+    
+    def get_login_url(self, api_key):
+        """Generate Kite login URL for getting request token"""
+        base_url = "https://kite.trade/connect/login"
+        params = {
+            "api_key": api_key,
+            "v": "3"
+        }
+        return f"{base_url}?{urllib.parse.urlencode(params)}"
+
+# Global config manager
+config_manager = ConfigManager()
+
+# Routes
+@app.route('/')
+def index():
+    return send_from_directory(BASE_DIR / "web-config", 'index.html')
+
+@app.route('/<path:filename>')
+def static_files(filename):
+    return send_from_directory(BASE_DIR / "web-config", filename)
+
+@app.route('/api/config', methods=['GET'])
+def get_config():
+    """Get current configuration"""
+    current_config = config_manager.read_main_rs()
+    return jsonify({"success": True, "data": current_config})
+
+@app.route('/api/config', methods=['POST'])
+def update_config():
+    """Update configuration"""
+    try:
+        data = request.json
+        
+        # Validate required fields
+        required_fields = ['api_key', 'access_token', 'start_offset', 'lot_size', 'num_lots', 
+                          'months_ahead', 'target_points', 'stoploss_points']
+        for field in required_fields:
+            if field not in data:
+                return jsonify({"success": False, "error": f"Missing field: {field}"})
+        
+# Just save config without updating main.rs        config_manager.save_config(data)        return jsonify({"success": True, "message": "Configuration updated successfully"})
+            return jsonify({"success": False, "error": "Failed to update main.rs"})
+            
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)})
+
+@app.route('/api/validate', methods=['POST'])
+def validate_connection():
+    """Validate Kite Connect credentials"""
+    try:
+        data = request.json
+        api_key = data.get('api_key')
+        access_token = data.get('access_token')
+        
+        if not api_key or not access_token:
+            return jsonify({"success": False, "error": "Missing API key or access token"})
+        
+        is_valid = config_manager.validate_kite_connection(api_key, access_token)
+        
+        if is_valid:
+            return jsonify({"success": True, "message": "Connection validated successfully"})
+        else:
+            return jsonify({"success": False, "error": "Invalid credentials or connection failed"})
+            
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)})
+
+@app.route('/api/status', methods=['GET'])
+def get_status():
+    """Get system status"""
+    try:
+        status = config_manager.get_service_status()
+        
+        # Test Kite connection if we have credentials
+        current_config = config_manager.read_main_rs()
+        if current_config['api_key'] and current_config['access_token']:
+            status['kite_connected'] = config_manager.validate_kite_connection(
+                current_config['api_key'], 
+                current_config['access_token']
+            )
+        
+        return jsonify({"success": True, "data": status})
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)})
+
+@app.route('/api/rebuild', methods=['POST'])
+def rebuild_service():
+    """Rebuild and restart the service"""
+    try:
+        success, message = config_manager.rebuild_service()
+        return jsonify({"success": success, "message": message})
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)})
+
+@app.route('/api/service/start', methods=['POST'])
+def start_service():
+    """Start the service"""
+    try:
+        success, message = config_manager.start_service()
+        return jsonify({"success": success, "message": message})
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)})
+
+@app.route('/api/service/stop', methods=['POST'])
+def stop_service():
+    """Stop the service"""
+    try:
+        success, message = config_manager.stop_service()
+        return jsonify({"success": success, "message": message})
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)})
+
+@app.route('/api/generate-token', methods=['POST'])
+def generate_token():
+    """Generate Kite access token using API secret"""
+    try:
+        data = request.json
+        api_key = data.get('api_key')
+        api_secret = data.get('api_secret')
+        request_token = data.get('request_token')
+        
+        if not api_key or not api_secret:
+            return jsonify({"success": False, "error": "Missing API key or secret"})
+        
+        if not request_token:
+            # Generate login URL for user to get request token
+            login_url = config_manager.get_login_url(api_key)
+            return jsonify({
+                "success": False, 
+                "error": "Request token required",
+                "login_url": login_url,
+                "instructions": "Please visit the login URL, complete authentication, and copy the request token from the redirect URL"
+            })
+        
+        # Generate access token
+        success, result = config_manager.generate_access_token(api_key, api_secret, request_token)
+        
+        if success:
+            return jsonify({"success": True, "access_token": result})
+        else:
+            return jsonify({"success": False, "error": result})
+            
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)})
+
+@app.route('/api/get-login-url', methods=['POST'])
+def get_login_url():
+    """Get Kite login URL for token generation"""
+    try:
+        data = request.json
+        api_key = data.get('api_key')
+        
+        if not api_key:
+            return jsonify({"success": False, "error": "API key required"})
+        
+        login_url = config_manager.get_login_url(api_key)
+        return jsonify({"success": True, "login_url": login_url})
+        
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)})
+
+@app.route('/api/logs/stream')
+def stream_logs():
+    """Stream real-time logs"""
+    def generate():
+        try:
+            # Follow log file
+            with open(LOG_FILE, 'r') as f:
+                # Go to end of file
+                f.seek(0, 2)
+                
+                while True:
+                    line = f.readline()
+                    if line:
+                        yield f"data: {line.strip()}\n\n"
+                    else:
+                        time.sleep(0.5)
+        except Exception as e:
+            yield f"data: Error reading logs: {str(e)}\n\n"
+    
+    return app.response_class(
+        generate(),
+        mimetype='text/event-stream',
+        headers={
+            'Cache-Control': 'no-cache',
+            'Connection': 'keep-alive'
+        }
+    )
+
+if __name__ == '__main__':
+    print("🚀 Starting BANKNIFTY Configuration Server...")
+    print(f"📁 Base Directory: {BASE_DIR}")
+    print(f"📄 Main.rs Path: {MAIN_RS_PATH}")
+    print(f"🌐 Web Interface: http://localhost:8080")
+    print("=" * 50)
+    
+    # Ensure log file exists
+    LOG_FILE.touch(exist_ok=True)
+    
+    app.run(host='0.0.0.0', port=8081, debug=True, threaded=True)
+@app.route('/api/save_config', methods=['POST'])
+def save_config_simple():
+    """Simple config save without main.rs update"""
+    try:
+        data = request.json
+        config_manager.save_config(data)
+        return jsonify({"success": True, "message": "Configuration saved successfully"})
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)})

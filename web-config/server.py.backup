@@ -1,0 +1,639 @@
+// BANKNIFTY Signal Generator - Configuration Interface
+class ConfigManager {
+    constructor() {
+        this.logStream = null;
+        this.statusInterval = null;
+        this.init();
+    }
+    
+    init() {
+        this.loadCurrentConfig();
+        this.setupEventListeners();
+        this.startStatusMonitoring();
+    }
+    
+    setupEventListeners() {
+        // Page visibility change handling
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                this.stopLogStream();
+            }
+        });
+    }
+    
+    startStatusMonitoring() {
+        // Initial status check
+        this.refreshStatus();
+        
+        // Auto-refresh status every 30 seconds
+        this.statusInterval = setInterval(() => {
+            this.refreshStatus();
+        }, 30000);
+    }
+    
+    async makeRequest(endpoint, method = 'GET', data = null) {
+        try {
+            const options = {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            };
+            
+            if (data) {
+                options.body = JSON.stringify(data);
+            }
+            
+            const response = await fetch(`/api${endpoint}`, options);
+            return await response.json();
+        } catch (error) {
+            console.error('Request failed:', error);
+            return { success: false, error: error.message };
+        }
+    }
+    
+    async loadCurrentConfig() {
+        const config = await this.makeRequest('/config');
+        if (config.success) {
+            this.updateConfigDisplay(config.data);
+            this.populateForm(config.data);
+        }
+    }
+    
+    updateConfigDisplay(config) {
+        document.getElementById('currentApiKey').textContent = 
+            this.maskSensitive(config.api_key);
+        document.getElementById('currentApiSecret').textContent = 
+            this.maskSensitive(config.api_secret || '');
+        document.getElementById('currentAccessToken').textContent = 
+            this.maskSensitive(config.access_token);
+        document.getElementById('currentLotSize').textContent = config.lot_size;
+        document.getElementById('currentNumLots').textContent = config.num_lots;
+        // Display selected contracts
+        const contracts = config.selected_contracts || ['current', 'next', 'twoMonths'];
+        const contractNames = contracts.map(c => {
+            switch(c) {
+                case 'current': return 'Current Month';
+                case 'next': return 'Next Month'; 
+                case 'twoMonths': return '2 Months Ahead';
+                default: return c;
+            }
+        });
+        document.getElementById('currentContracts').textContent = contractNames.join(', ');
+        document.getElementById('currentTargetPoints').textContent = config.target_points;
+        document.getElementById('currentStoplossPoints').textContent = config.stoploss_points;
+        document.getElementById('lastUpdated').textContent = 
+            new Date(config.last_updated).toLocaleString();
+    }
+    
+populateForm(config) {        console.log("Populating form with:", config);        setTimeout(() => {            document.getElementById("apiKey").value = config.api_key || "";            document.getElementById("apiSecret").value = config.api_secret || "";            document.getElementById("accessToken").value = config.access_token || "";            document.getElementById("lotSize").value = config.lot_size || 35;            document.getElementById("numLots").value = config.num_lots || 2;            document.getElementById("targetPoints").value = config.target_points || 10;            document.getElementById("stoplossPoints").value = config.stoploss_points || 10;                        const contracts = config.selected_contracts || ["current", "next", "twoMonths"];            document.getElementById("currentMonth").checked = contracts.includes("current");            document.getElementById("nextMonth").checked = contracts.includes("next");            document.getElementById("twoMonthsAhead").checked = contracts.includes("twoMonths");        }, 100);    }
+    
+    maskSensitive(value) {
+        if (!value || value.length < 8) return '***';
+        return value.substring(0, 4) + '***' + value.substring(value.length - 4);
+    }
+    
+    async refreshStatus() {
+        const status = await this.makeRequest('/status');
+        if (status.success) {
+            this.updateStatusDisplay(status.data);
+        }
+    }
+    
+    updateStatusDisplay(status) {
+        // Service Status
+        const serviceIndicator = document.getElementById('serviceIndicator');
+        const serviceStatusText = document.getElementById('serviceStatusText');
+        
+        if (status.service_running) {
+            serviceIndicator.className = 'status-indicator status-online';
+            serviceStatusText.textContent = 'Running';
+        } else {
+            serviceIndicator.className = 'status-indicator status-offline';
+            serviceStatusText.textContent = 'Stopped';
+        }
+        
+        // Kite Connection
+        const kiteIndicator = document.getElementById('kiteIndicator');
+        const kiteStatusText = document.getElementById('kiteStatusText');
+        
+        if (status.kite_connected === true) {
+            kiteIndicator.className = 'status-indicator status-online';
+            kiteStatusText.textContent = 'Connected';
+        } else if (status.kite_connected === false) {
+            kiteIndicator.className = 'status-indicator status-offline';
+            kiteStatusText.textContent = 'Disconnected';
+        } else {
+            kiteIndicator.className = 'status-indicator status-warning';
+            kiteStatusText.textContent = 'Not Tested';
+        }
+        
+        // Metrics
+        document.getElementById('lastCycle').textContent = 
+            status.last_cycle || '-';
+        document.getElementById('signalsCount').textContent = 
+            status.signals_count || '-';
+        document.getElementById('performance').textContent = 
+            status.performance ? `${status.performance}ms` : '-';
+        document.getElementById('memoryUsage').textContent = 
+            status.memory_usage ? `${status.memory_usage}MB` : '-';
+    }
+    
+    showAlert(message, type = 'success') {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type}`;
+        alertDiv.innerHTML = message;
+        
+        const operationResult = document.getElementById('operationResult');
+        operationResult.innerHTML = '';
+        operationResult.appendChild(alertDiv);
+        
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 10000);
+    }
+    
+    async validateConnection() {
+        const validateButton = document.querySelector('button[onclick="validateConnection()"]');
+        const validateText = document.getElementById('validateText');
+        const validateLoader = document.getElementById('validateLoader');
+        
+        validateText.classList.add('hidden');
+        validateLoader.classList.remove('hidden');
+        validateButton.disabled = true;
+        
+        try {
+            const apiKey = document.getElementById('apiKey').value;
+            const accessToken = document.getElementById('accessToken').value;
+            
+            if (!apiKey || !accessToken) {
+                this.showAlert('Please enter both API Key and Access Token', 'error');
+                return;
+            }
+            
+            const result = await this.makeRequest('/validate', 'POST', {
+                api_key: apiKey,
+                access_token: accessToken
+            });
+            
+            if (result.success) {
+                this.showAlert('✅ Kite connection validated successfully!', 'success');
+                this.refreshStatus();
+            } else {
+                this.showAlert(`❌ Validation failed: ${result.error}`, 'error');
+            }
+        } catch (error) {
+            this.showAlert(`❌ Validation error: ${error.message}`, 'error');
+        } finally {
+            validateText.classList.remove('hidden');
+            validateLoader.classList.add('hidden');
+            validateButton.disabled = false;
+        }
+    }
+    
+    async saveConfiguration() {
+        try {
+            // Collect selected contracts
+            const selectedContracts = [];
+            if (document.getElementById('currentMonth').checked) selectedContracts.push('current');
+            if (document.getElementById('nextMonth').checked) selectedContracts.push('next');
+            if (document.getElementById('twoMonthsAhead').checked) selectedContracts.push('twoMonths');
+            
+            const config = {
+                api_key: document.getElementById('apiKey').value,
+                api_secret: document.getElementById('apiSecret').value,
+                access_token: document.getElementById('accessToken').value,
+                lot_size: parseInt(document.getElementById('lotSize').value),
+                num_lots: parseInt(document.getElementById('numLots').value),
+                selected_contracts: selectedContracts,
+                target_points: parseFloat(document.getElementById('targetPoints').value),
+                stoploss_points: parseFloat(document.getElementById('stoplossPoints').value)
+            };
+            
+            if (!config.api_key || !config.access_token) {
+                this.showAlert('Please enter both API Key and Access Token', 'error');
+                return;
+            }
+            
+            const result = await this.makeRequest('/config', 'POST', config);
+            
+            if (result.success) {
+                this.showAlert('✅ Configuration saved successfully!', 'success');
+                this.loadCurrentConfig();
+            } else {
+                this.showAlert(`❌ Save failed: ${result.error}`, 'error');
+            }
+        } catch (error) {
+            this.showAlert(`❌ Save error: ${error.message}`, 'error');
+        }
+    }
+    
+    async getLoginUrl() {
+        const loginButton = document.querySelector('button[onclick="getLoginUrl()"]');
+        const loginText = document.getElementById('loginText');
+        const loginLoader = document.getElementById('loginLoader');
+        
+        loginText.classList.add('hidden');
+        loginLoader.classList.remove('hidden');
+        loginButton.disabled = true;
+        
+        try {
+            const apiKey = document.getElementById('apiKey').value;
+            
+            if (!apiKey) {
+                this.showAlert('Please enter API Key first', 'error');
+                return;
+            }
+            
+            const result = await this.makeRequest('/get-login-url', 'POST', {
+                api_key: apiKey
+            });
+            
+            if (result.success) {
+                // Show the dedicated login URL display
+                const loginUrlDisplay = document.getElementById('loginUrlDisplay');
+                const loginUrlLink = document.getElementById('loginUrlLink');
+                
+                loginUrlLink.href = result.login_url;
+                loginUrlLink.textContent = result.login_url;
+                loginUrlDisplay.classList.remove('hidden');
+                
+                // Open the URL in a new tab immediately
+                window.open(result.login_url, '_blank');
+                
+                // Show success message
+                this.showAlert('✅ Login URL generated and opened in new tab! Use the link above if needed.', 'success');
+            } else {
+                this.showAlert(`❌ Login URL generation failed: ${result.error}`, 'error');
+            }
+        } catch (error) {
+            this.showAlert(`❌ Login URL error: ${error.message}`, 'error');
+        } finally {
+            loginText.classList.remove('hidden');
+            loginLoader.classList.add('hidden');
+            loginButton.disabled = false;
+        }
+    }
+
+    async generateToken() {
+        const generateButton = document.querySelector('button[onclick="generateToken()"]');
+        const generateText = document.getElementById('generateText');
+        const generateLoader = document.getElementById('generateLoader');
+        
+        generateText.classList.add('hidden');
+        generateLoader.classList.remove('hidden');
+        generateButton.disabled = true;
+        
+        try {
+            const apiKey = document.getElementById('apiKey').value;
+            const apiSecret = document.getElementById('apiSecret').value;
+            const requestToken = document.getElementById('requestToken').value;
+            
+            if (!apiKey || !apiSecret || !requestToken) {
+                this.showAlert('Please enter API Key, API Secret, and Request Token', 'error');
+                return;
+            }
+            
+            const result = await this.makeRequest('/generate-token', 'POST', {
+                api_key: apiKey,
+                api_secret: apiSecret,
+                request_token: requestToken
+            });
+            
+            if (result.success) {
+                // Show the new token in the separate display area
+                const newTokenDisplay = document.getElementById('newTokenDisplay');
+                const newAccessToken = document.getElementById('newAccessToken');
+                
+                newAccessToken.value = result.access_token;
+                newTokenDisplay.classList.remove('hidden');
+                
+                this.showAlert('✅ Access Token generated successfully! Copy it from the green box above.', 'success');
+            } else {
+                this.showAlert(`❌ Token generation failed: ${result.error}`, 'error');
+            }
+        } catch (error) {
+            this.showAlert(`❌ Token generation error: ${error.message}`, 'error');
+        } finally {
+            generateText.classList.remove('hidden');
+            generateLoader.classList.add('hidden');
+            generateButton.disabled = false;
+        }
+    }
+    
+    async rebuildService() {
+        const rebuildButton = document.querySelector('button[onclick="rebuildService()"]');
+        const rebuildText = document.getElementById('rebuildText');
+        const rebuildLoader = document.getElementById('rebuildLoader');
+        
+        rebuildText.classList.add('hidden');
+        rebuildLoader.classList.remove('hidden');
+        rebuildButton.disabled = true;
+        
+        try {
+            this.showAlert('🔨 Starting rebuild process...', 'warning');
+            
+            const result = await this.makeRequest('/rebuild', 'POST');
+            
+            if (result.success) {
+                this.showAlert('✅ Service rebuilt and restarted successfully!', 'success');
+                setTimeout(() => this.refreshStatus(), 3000);
+            } else {
+                this.showAlert(`❌ Rebuild failed: ${result.error}`, 'error');
+            }
+        } catch (error) {
+            this.showAlert(`❌ Rebuild error: ${error.message}`, 'error');
+        } finally {
+            rebuildText.classList.remove('hidden');
+            rebuildLoader.classList.add('hidden');
+            rebuildButton.disabled = false;
+        }
+    }
+    
+    async startService() {
+        try {
+            const result = await this.makeRequest('/service/start', 'POST');
+            
+            if (result.success) {
+                this.showAlert('✅ Service started successfully!', 'success');
+                setTimeout(() => this.refreshStatus(), 2000);
+            } else {
+                this.showAlert(`❌ Start failed: ${result.error}`, 'error');
+            }
+        } catch (error) {
+            this.showAlert(`❌ Start error: ${error.message}`, 'error');
+        }
+    }
+    
+    async stopService() {
+        try {
+            const result = await this.makeRequest('/service/stop', 'POST');
+            
+            if (result.success) {
+                this.showAlert('✅ Service stopped successfully!', 'success');
+                setTimeout(() => this.refreshStatus(), 2000);
+            } else {
+                this.showAlert(`❌ Stop failed: ${result.error}`, 'error');
+            }
+        } catch (error) {
+            this.showAlert(`❌ Stop error: ${error.message}`, 'error');
+        }
+    }
+    
+    async toggleLogs() {
+        const toggleButton = document.querySelector('button[onclick="toggleLogs()"]');
+        const toggleText = document.getElementById('logsToggle');
+        
+        if (this.logStream) {
+            this.stopLogStream();
+            toggleText.textContent = '📺 Start Log Stream';
+        } else {
+            this.startLogStream();
+            toggleText.textContent = '⏹️ Stop Log Stream';
+        }
+    }
+    
+    startLogStream() {
+        if (this.logStream) return;
+        
+        this.logStream = new EventSource('/api/logs/stream');
+        const logOutput = document.getElementById('logOutput');
+        
+        this.logStream.onmessage = (event) => {
+            const logLine = document.createElement('div');
+            logLine.textContent = `${new Date().toLocaleTimeString()} ${event.data}`;
+            logOutput.appendChild(logLine);
+            logOutput.scrollTop = logOutput.scrollHeight;
+            
+            // Keep only last 100 lines
+            while (logOutput.children.length > 100) {
+                logOutput.removeChild(logOutput.firstChild);
+            }
+        };
+        
+        this.logStream.onerror = (error) => {
+            console.error('Log stream error:', error);
+            this.stopLogStream();
+        };
+    }
+    
+    stopLogStream() {
+        if (this.logStream) {
+            this.logStream.close();
+            this.logStream = null;
+        }
+    }
+    
+    clearLogs() {
+        document.getElementById('logOutput').innerHTML = 'Logs cleared...';
+    }
+}
+
+// Global functions for HTML onclick handlers
+let configManager;
+
+function validateConnection() {
+    if (configManager) {
+        configManager.validateConnection();
+    }
+}
+
+function saveConfiguration() {
+    if (configManager) {
+        configManager.saveConfiguration();
+    }
+}
+
+function rebuildService() {
+    if (configManager) {
+        configManager.rebuildService();
+    }
+}
+
+function startService() {
+    if (configManager) {
+        configManager.startService();
+    }
+}
+
+function stopService() {
+    if (configManager) {
+        configManager.stopService();
+    }
+}
+
+function refreshStatus() {
+    if (configManager) {
+        configManager.refreshStatus();
+    }
+}
+
+function toggleLogs() {
+    if (configManager) {
+        configManager.toggleLogs();
+    }
+}
+
+function clearLogs() {
+    if (configManager) {
+        configManager.clearLogs();
+    }
+}
+
+function copyToClipboard(elementId, event) {
+    const element = document.getElementById(elementId);
+    if (element && element.value) {
+        navigator.clipboard.writeText(element.value).then(() => {
+            // Show brief success feedback
+            const btn = event ? event.target : document.activeElement;
+            if (btn) {
+                const originalText = btn.textContent;
+                btn.textContent = '✅';
+                btn.style.background = '#27ae60';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                    btn.style.background = '#3498db';
+                }, 1000);
+            }
+        }).catch(err => {
+            console.error('Failed to copy: ', err);
+            alert('Failed to copy to clipboard');
+        });
+    } else {
+        alert('Nothing to copy');
+    }
+}
+
+function copyNewTokenToField() {
+    const newToken = document.getElementById('newAccessToken').value;
+    const accessTokenField = document.getElementById('accessToken');
+    
+    if (newToken) {
+        accessTokenField.value = newToken;
+        accessTokenField.style.background = '#e8f5e8';
+        accessTokenField.style.border = '2px solid #27ae60';
+        
+        // Reset styles after 2 seconds
+        setTimeout(() => {
+            accessTokenField.style.background = '';
+            accessTokenField.style.border = '';
+        }, 2000);
+        
+        if (configManager) {
+            configManager.showAlert('✅ Access token copied to field! Now click Save Configuration.', 'success');
+        }
+    } else {
+        alert('No token to copy');
+    }
+}
+
+function getLoginUrl() {
+    if (configManager) {
+        configManager.getLoginUrl();
+    }
+}
+
+function generateToken() {
+    if (configManager) {
+        configManager.generateToken();
+    }
+}
+
+// Initialize when page loads
+document.addEventListener('DOMContentLoaded', () => {
+    try {
+        configManager = new ConfigManager();
+        console.log('ConfigManager initialized successfully');
+    } catch (error) {
+        console.error('Failed to initialize ConfigManager:', error);
+    }
+});
+// Token generation functions
+function generateRequestToken() {
+    const apiKey = document.getElementById('apiKey').value;
+    if (!apiKey) {
+        alert('Please enter API Key first');
+        return;
+    }
+    
+    const requestTokenUrl = `https://kite.zerodha.com/connect/login?api_key=${apiKey}&v=3`;
+    window.open(requestTokenUrl, '_blank');
+    
+    // Show instructions
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-info';
+    alertDiv.innerHTML = `
+        <strong>Instructions:</strong>
+        <ol>
+            <li>Complete the login process in the opened window</li>
+            <li>Copy the request_token from the redirected URL</li>
+            <li>Use it to generate the access token</li>
+        </ol>
+    `;
+    
+    const alertContainer = document.getElementById('alertContainer');
+    alertContainer.innerHTML = '';
+    alertContainer.appendChild(alertDiv);
+}
+
+function generateAccessToken() {
+    const apiKey = document.getElementById('apiKey').value;
+    const apiSecret = document.getElementById('apiSecret').value;
+    
+    if (!apiKey || !apiSecret) {
+        alert('Please enter both API Key and API Secret first');
+        return;
+    }
+    
+    const requestToken = prompt('Enter the request_token from the redirect URL:');
+    if (!requestToken) return;
+    
+    // Make request to generate access token
+    const data = {
+        api_key: apiKey,
+        api_secret: apiSecret,
+        request_token: requestToken
+    };
+    
+    configManager.makeRequest('/generate_access_token', 'POST', data)
+        .then(result => {
+            if (result.success) {
+                document.getElementById('accessToken').value = result.access_token;
+                
+                const alertDiv = document.createElement('div');
+                alertDiv.className = 'alert alert-success';
+                alertDiv.innerHTML = `<strong>Success!</strong> Access token generated and filled automatically.`;
+                
+                const alertContainer = document.getElementById('alertContainer');
+                alertContainer.innerHTML = '';
+                alertContainer.appendChild(alertDiv);
+            } else {
+                alert('Failed to generate access token: ' + result.error);
+            }
+        })
+        .catch(error => {
+            alert('Error generating access token: ' + error.message);
+        });
+}
+
+// Fix status display for new design
+const originalUpdateStatusDisplay = configManager.updateStatusDisplay;
+configManager.updateStatusDisplay = function(status) {
+    // Call original function first
+    if (originalUpdateStatusDisplay) {
+        originalUpdateStatusDisplay.call(this, status);
+    }
+    
+    // Update new design elements
+    if (status.uptime) {
+        document.getElementById('uptime').textContent = status.uptime;
+    }
+    
+    if (status.memory_usage) {
+        document.getElementById('memoryUsage').textContent = status.memory_usage;
+    }
+    
+    if (status.signals_today !== undefined) {
+        document.getElementById('signalsToday').textContent = status.signals_today;
+    }
+};

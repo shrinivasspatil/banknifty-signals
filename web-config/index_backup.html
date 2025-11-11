@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BANKNIFTY Trading Configuration</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #f8fafc;
+            --success-color: #059669;
+            --warning-color: #d97706;
+            --danger-color: #dc2626;
+            --dark-color: #1e293b;
+            --light-color: #f1f5f9;
+            --border-color: #e2e8f0;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .main-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .header h1 {
+            color: white;
+            font-weight: 700;
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header p {
+            color: rgba(255,255,255,0.8);
+            font-size: 1.1rem;
+            margin: 0;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            border: 0;
+            margin-bottom: 2rem;
+            overflow: hidden;
+        }
+
+        .card-header {
+            background: var(--secondary-color);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.5rem 2rem;
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--dark-color);
+        }
+
+        .card-body {
+            padding: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: var(--dark-color);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .form-control {
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            text-transform: none;
+            transition: all 0.2s ease;
+            border: 0;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+            transform: translateY(-1px);
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #047857;
+            transform: translateY(-1px);
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+
+        .status-online { background: var(--success-color); }
+        .status-offline { background: var(--danger-color); }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+
+        .metric-card {
+            background: var(--light-color);
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-label {
+            font-size: 0.9rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        .contract-selection {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .contract-option {
+            background: var(--light-color);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .contract-option:hover {
+            border-color: var(--primary-color);
+            background: rgba(37, 99, 235, 0.05);
+        }
+
+        .contract-option.selected {
+            border-color: var(--primary-color);
+            background: rgba(37, 99, 235, 0.1);
+        }
+
+        .contract-checkbox {
+            margin-right: 1rem;
+            transform: scale(1.2);
+        }
+
+        .contract-name {
+            font-weight: 600;
+            color: var(--dark-color);
+            font-size: 1rem;
+        }
+
+        .contract-symbol {
+            color: #64748b;
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+        }
+
+        .alert {
+            border-radius: 12px;
+            border: 0;
+            padding: 1rem 1.5rem;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid transparent;
+            border-top: 2px solid currentColor;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .btn-group-actions {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-group-actions .btn {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        @media (max-width: 768px) {
+            .main-container {
+                padding: 1rem;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .card-body {
+                padding: 1.5rem;
+            }
+            
+            .btn-group-actions {
+                flex-direction: column;
+            }
+            
+            .btn-group-actions .btn {
+                min-width: unset;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <!-- Header -->
+        <div class="header">
+            <h1><i class="fas fa-chart-line"></i> BANKNIFTY Trading</h1>
+            <p>Professional Signal Generator Configuration</p>
+        </div>
+
+        <!-- Alert Container -->
+        <div id="alertContainer"></div>
+
+        <div class="row">
+            <div class="col-lg-8 mb-4">
+                <!-- API Configuration -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-key"></i> API Configuration
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label" for="apiKey">
+                                        <i class="fas fa-key"></i> API Key
+                                    </label>
+                                    <input type="text" class="form-control" id="apiKey" placeholder="Enter Kite API Key">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label" for="apiSecret">
+                                        <i class="fas fa-lock"></i> API Secret
+                                    </label>
+                                    <input type="password" class="form-control" id="apiSecret" placeholder="Enter Kite API Secret">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="accessToken">
+                                <i class="fas fa-ticket-alt"></i> Access Token
+                            </label>
+                            <input type="password" class="form-control" id="accessToken" placeholder="Paste the generated access token here">
+                            <div class="mt-2">
+                                <button class="btn btn-outline-primary btn-sm me-2" onclick="generateRequestToken()">
+                                    <i class="fas fa-key"></i> Generate Request Token
+                                </button>
+                                <button class="btn btn-outline-success btn-sm" onclick="generateAccessToken()">
+                                    <i class="fas fa-ticket-alt"></i> Generate Access Token
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trading Configuration -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-cogs"></i> Trading Configuration
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="form-label" for="lotSize">
+                                        <i class="fas fa-boxes"></i> Lot Size
+                                    </label>
+                                    <input type="number" class="form-control" id="lotSize" value="35" min="1" max="1000">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="form-label" for="numLots">
+                                        <i class="fas fa-layer-group"></i> Number of Lots
+                                    </label>
+                                    <input type="number" class="form-control" id="numLots" value="2" min="1" max="100">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="form-label" for="targetPoints">
+                                        <i class="fas fa-bullseye"></i> Target Points
+                                    </label>
+                                    <input type="number" class="form-control" id="targetPoints" value="10" min="1" max="100" step="0.1">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="stoplossPoints">
+                                <i class="fas fa-shield-alt"></i> Stoploss Points
+                            </label>
+                            <input type="number" class="form-control" id="stoplossPoints" value="10" min="1" max="100" step="0.1">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contract Selection -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-list-check"></i> Contract Selection
+                    </div>
+                    <div class="card-body">
+                        <div class="contract-selection">
+                            <div class="contract-option" id="currentMonthOption">
+                                <input type="checkbox" class="contract-checkbox" id="currentMonth" checked>
+                                <div class="contract-name">Current Month</div>
+                                <div class="contract-symbol" id="currentMonthSymbol">BANKNIFTY25NOVFUT</div>
+                            </div>
+                            <div class="contract-option" id="nextMonthOption">
+                                <input type="checkbox" class="contract-checkbox" id="nextMonth" checked>
+                                <div class="contract-name">Next Month</div>
+                                <div class="contract-symbol" id="nextMonthSymbol">BANKNIFTY25DECFUT</div>
+                            </div>
+                            <div class="contract-option" id="twoMonthsAheadOption">
+                                <input type="checkbox" class="contract-checkbox" id="twoMonthsAhead" checked>
+                                <div class="contract-name">2 Months Ahead</div>
+                                <div class="contract-symbol" id="twoMonthsAheadSymbol">BANKNIFTY26JANFUT</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="card">
+                    <div class="card-body">
+                        <div class="btn-group-actions">
+                            <button class="btn btn-primary" onclick="validateConnection()">
+                                <i class="fas fa-wifi"></i>
+                                <span id="validateText">Validate Connection</span>
+                                <span id="validateLoader" class="loading-spinner hidden"></span>
+                            </button>
+                            <button class="btn btn-success" onclick="saveConfiguration()">
+                                <i class="fas fa-save"></i> Save Configuration
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <!-- System Status -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-server"></i> System Status
+                    </div>
+                    <div class="card-body">
+                        <div class="metric-grid">
+                            <div class="metric-card">
+                                <div class="metric-value">
+                                    <span class="status-indicator" id="serviceIndicator"></span>
+                                    <span id="serviceStatusText">Loading...</span>
+                                </div>
+                                <div class="metric-label">Trading Service</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-value" id="uptime">--</div>
+                                <div class="metric-label">System Uptime</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-value" id="memoryUsage">--</div>
+                                <div class="metric-label">Memory Usage</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-value" id="signalsToday">--</div>
+                                <div class="metric-label">Signals Today</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Current Configuration -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-info-circle"></i> Current Configuration
+                    </div>
+                    <div class="card-body">
+                        <div class="metric-grid">
+                            <div class="metric-card">
+                                <div class="metric-value" id="currentApiKey">Loading...</div>
+                                <div class="metric-label">API Key</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-value" id="currentAccessToken">Loading...</div>
+                                <div class="metric-label">Access Token</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-value" id="currentLotSize">Loading...</div>
+                                <div class="metric-label">Lot Size</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-value" id="currentNumLots">Loading...</div>
+                                <div class="metric-label">Number of Lots</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-value" id="currentContracts">Loading...</div>
+                                <div class="metric-label">Active Contracts</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-value" id="lastUpdated">--</div>
+                                <div class="metric-label">Last Updated</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Simple working contract functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            // Update contract symbols with real dates
+            updateContractSymbols();
+            
+            // Load configuration
+            loadConfiguration();
+            loadStatus();            setInterval(loadStatus, 30000);
+            
+            // Setup contract checkbox listeners
+            setupContractListeners();
+        });
+
+        function updateContractSymbols() {
+            const now = new Date();
+            const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+            
+            // Current month
+            const currentYear = now.getFullYear().toString().slice(-2);
+            const currentMonth = months[now.getMonth()];
+            document.getElementById('currentMonthSymbol').textContent = `BANKNIFTY${currentYear}${currentMonth}FUT`;
+            
+            // Next month
+            const nextDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+            const nextYear = nextDate.getFullYear().toString().slice(-2);
+            const nextMonth = months[nextDate.getMonth()];
+            document.getElementById('nextMonthSymbol').textContent = `BANKNIFTY${nextYear}${nextMonth}FUT`;
+            
+            // Two months ahead
+            const twoMonthsDate = new Date(now.getFullYear(), now.getMonth() + 2, 1);
+            const twoMonthsYear = twoMonthsDate.getFullYear().toString().slice(-2);
+            const twoMonthsMonth = months[twoMonthsDate.getMonth()];
+            document.getElementById('twoMonthsAheadSymbol').textContent = `BANKNIFTY${twoMonthsYear}${twoMonthsMonth}FUT`;
+        }
+
+        function setupContractListeners() {
+            ['currentMonth', 'nextMonth', 'twoMonthsAhead'].forEach(id => {
+                const checkbox = document.getElementById(id);
+                const option = document.getElementById(id + 'Option');
+                
+                // Initial styling
+                updateContractStyling(checkbox, option);
+                
+                // Add click listener to option div
+                if (option) {
+                    option.addEventListener('click', function(e) {
+                        if (e.target.type !== 'checkbox') {
+                            checkbox.checked = !checkbox.checked;
+                            updateContractStyling(checkbox, option);
+                        }
+                    });
+                }
+                
+                // Add listener to checkbox
+                if (checkbox) {
+                    checkbox.addEventListener('change', function() {
+                        updateContractStyling(checkbox, option);
+                    });
+                }
+            });
+        }
+
+        function updateContractStyling(checkbox, option) {
+            if (checkbox && option) {
+                if (checkbox.checked) {
+                    option.classList.add('selected');
+                } else {
+                    option.classList.remove('selected');
+                }
+            }
+        }
+
+        async function loadConfiguration() {
+            try {
+                const response = await fetch('/api/config');
+                const result = await response.json();
+                
+                if (result.success) {
+                    const config = result.data;
+                    
+                    // Populate form fields
+                    document.getElementById('apiKey').value = config.api_key || '';
+                    document.getElementById('apiSecret').value = config.api_secret || '';
+                    document.getElementById('accessToken').value = config.access_token || '';
+                    document.getElementById('lotSize').value = config.lot_size || 35;
+                    document.getElementById('numLots').value = config.num_lots || 2;
+                    document.getElementById('targetPoints').value = config.target_points || 10;
+                    document.getElementById('stoplossPoints').value = config.stoploss_points || 10;
+                    
+                    // Handle contract checkboxes
+                    const contracts = config.selected_contracts || ['current', 'next', 'twoMonths'];
+                    document.getElementById('currentMonth').checked = contracts.includes('current');
+                    document.getElementById('nextMonth').checked = contracts.includes('next');
+                    document.getElementById('twoMonthsAhead').checked = contracts.includes('twoMonths');
+                    
+                    // Update styling
+                    setupContractListeners();
+                    
+                    // Update display
+                    updateConfigDisplay(config);
+                }
+            } catch (error) {
+                console.error('Failed to load configuration:', error);
+            }
+        }
+
+        function updateConfigDisplay(config) {
+            document.getElementById('currentApiKey').textContent = maskSensitive(config.api_key);
+            document.getElementById('currentAccessToken').textContent = maskSensitive(config.access_token);
+            document.getElementById('currentLotSize').textContent = config.lot_size;
+            document.getElementById('currentNumLots').textContent = config.num_lots;
+            
+            const contracts = config.selected_contracts || ['current', 'next', 'twoMonths'];
+            const contractNames = contracts.map(c => {
+                switch(c) {
+                    case 'current': return 'Current Month';
+                    case 'next': return 'Next Month';
+                    case 'twoMonths': return '2 Months Ahead';
+                    default: return c;
+                }
+            });
+            document.getElementById('currentContracts').textContent = contractNames.join(', ');
+            
+            if (config.last_updated) {
+                document.getElementById('lastUpdated').textContent = new Date(config.last_updated).toLocaleString();
+            }
+        }
+
+        function maskSensitive(value) {
+            if (!value || value.length < 8) return '***';
+            return value.substring(0, 4) + '***' + value.substring(value.length - 4);
+        }
+
+        async function saveConfiguration() {
+            try {
+                const selectedContracts = [];
+                if (document.getElementById('currentMonth').checked) selectedContracts.push('current');
+                if (document.getElementById('nextMonth').checked) selectedContracts.push('next');
+                if (document.getElementById('twoMonthsAhead').checked) selectedContracts.push('twoMonths');
+                
+                const config = {
+                    api_key: document.getElementById('apiKey').value,
+                    api_secret: document.getElementById('apiSecret').value,
+                    access_token: document.getElementById('accessToken').value,
+                    lot_size: parseInt(document.getElementById('lotSize').value),
+                    num_lots: parseInt(document.getElementById('numLots').value),
+                    selected_contracts: selectedContracts,
+                    target_points: parseFloat(document.getElementById('targetPoints').value),
+                    stoploss_points: parseFloat(document.getElementById('stoplossPoints').value)
+                };
+                
+                const response = await fetch('/api/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showAlert('✅ Configuration saved successfully!', 'success');
+                    loadConfiguration(); // Reload to show saved state
+            loadStatus();            setInterval(loadStatus, 30000);
+                } else {
+                    showAlert('❌ Save failed: ' + result.error, 'error');
+                }
+            } catch (error) {
+                showAlert('❌ Save error: ' + error.message, 'error');
+            }
+        }
+
+        function showAlert(message, type) {
+            const alertContainer = document.getElementById('alertContainer');
+            const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+            
+            alertContainer.innerHTML = `<div class="alert ${alertClass}">${message}</div>`;
+            
+            setTimeout(() => {
+                alertContainer.innerHTML = '';
+            }, 5000);
+        }
+
+        function generateRequestToken() {
+            const apiKey = document.getElementById('apiKey').value;
+            if (!apiKey) {
+                alert('Please enter API Key first');
+                return;
+            }
+            
+            const requestTokenUrl = `https://kite.zerodha.com/connect/login?api_key=${apiKey}&v=3`;
+            window.open(requestTokenUrl, '_blank');
+            
+            showAlert(`
+                <strong>Instructions:</strong>
+                <ol>
+                    <li>Complete the login process in the opened window</li>
+                    <li>Copy the request_token from the redirected URL</li>
+                    <li>Use it to generate the access token</li>
+                </ol>
+            `, 'info');
+        }
+
+        function generateAccessToken() {
+            const apiKey = document.getElementById('apiKey').value;
+            const apiSecret = document.getElementById('apiSecret').value;
+            
+            if (!apiKey || !apiSecret) {
+                alert('Please enter both API Key and API Secret first');
+                return;
+            }
+            
+            const requestToken = prompt('Enter the request_token from the redirect URL:');
+            if (!requestToken) return;
+            
+            // This would need to be implemented on the server side
+            alert('Access token generation endpoint needs to be implemented on the server.');
+        }
+
+        async function loadStatus() {\            try {\                const response = await fetch("/api/status");\                const result = await response.json();\                \                if (result.success) {\                    const status = result.data;\                    document.getElementById("serviceStatusText").textContent = status.service_running ? "Running" : "Stopped";\                    document.getElementById("serviceIndicator").className = status.service_running ? "status-indicator status-online" : "status-indicator status-offline";\                    document.getElementById("uptime").textContent = status.uptime;\                    document.getElementById("memoryUsage").textContent = status.memory_usage;\                    document.getElementById("signalsToday").textContent = status.signals_today;\                }\            } catch (error) {\                console.error("Failed to load status:", error);\            }\        }\        
+        function validateConnection() {
+            showAlert('Connection validation functionality needs to be implemented.', 'info');
+        }
+    </script>
+</body>
+</html>

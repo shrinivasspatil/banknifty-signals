@@ -1,24 +1,26 @@
-use chrono::{DateTime, Utc, Duration, Timelike, Local, TimeZone, Datelike, Weekday};
+use chrono::{DateTime, Utc, Duration, Timelike, Local, TimeZone, Datelike};
 use reqwest::{Client, ClientBuilder};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use anyhow::{Result, anyhow};
 use clap::{Parser, Subcommand};
 use std::sync::Arc;
 use std::time::Duration as StdDuration;
 use tokio::time::{sleep, Duration as TokioDuration, Instant};
 use std::sync::Mutex;
-use serde_json::{json, Value};
+use serde_json::Value;
 use log::{info, warn, error};
+use tokio::sync::RwLock;
 
 // Consolidated single-file module - no external dependencies
 
 const API_KEY: &str = "ebrksv6c1wemxukj";
-const ACCESS_TOKEN: &str = "0cNRHeHZ652EzROh2DDapZY3kpSUyH43";
+const API_SECRET: &str = "94w1d14rnvglw5uqkibjsm69ehxm9jpc";
+const ACCESS_TOKEN: &str = "GCIY2WrF1v1XVyXr1HpmRKTlmPtZOKzt";
 const BASE_SYMBOL: &str = "BANKNIFTY";
 const CONTRACT_TYPE: &str = "FUT";
-const MONTHS_AHEAD: i32 = 2;
-const START_OFFSET: i32 = 1;
+const MONTHS_AHEAD: i32 = 3; // Generate 3 contracts (current, next, 2 months ahead)
+const START_OFFSET: i32 = 0; // Start from current month
 const DATA_INTERVAL: &str = "5minute";
 const LOOKBACK_DAYS: i64 = 8;
 
@@ -28,8 +30,164 @@ const NUM_LOTS: u32 = 2;
 const TARGET_POINTS: f64 = 10.0;
 const STOPLOSS_POINTS: f64 = 10.0;
 
+// Phase 2: Historical data caching system
+#[derive(Debug, Clone)]
+struct CandleCache {
+    candles: VecDeque<ParsedCandle>,
+    last_update: DateTime<Utc>,
+    last_candle_time: Option<DateTime<Utc>>,
+}
+
+impl CandleCache {
+    fn new() -> Self {
+        Self {
+            candles: VecDeque::new(),
+            last_update: Utc::now() - Duration::hours(1), // Force initial load
+            last_candle_time: None,
+        }
+    }
+    
+    fn should_update(&self) -> bool {
+        let now = Utc::now();
+        now.signed_duration_since(self.last_update).num_minutes() >= 5
+    }
+    
+    fn update_candles(&mut self, new_candles: Vec<ParsedCandle>) {
+        if new_candles.is_empty() {
+            return;
+        }
+        
+        // Sort new candles by date
+        let mut sorted_candles = new_candles;
+        sorted_candles.sort_by(|a, b| a.date.cmp(&b.date));
+        
+        // Add new candles
+        for candle in sorted_candles {
+            // Avoid duplicates
+            if self.last_candle_time.map_or(true, |last| candle.date > last) {
+                self.candles.push_back(candle.clone());
+                self.last_candle_time = Some(candle.date);
+            }
+        }
+        
+        // Remove candles older than LOOKBACK_DAYS
+        let cutoff = Utc::now() - Duration::days(LOOKBACK_DAYS);
+        while let Some(front) = self.candles.front() {
+            if front.date < cutoff {
+                self.candles.pop_front();
+            } else {
+                break;
+            }
+        }
+        
+        self.last_update = Utc::now();
+    }
+    
+    fn get_candles(&self) -> Vec<ParsedCandle> {
+        self.candles.iter().cloned().collect()
+    }
+}
+
+// Phase 3: Real-time price cache for instant execution
+#[derive(Debug, Clone)]
+struct PriceCache {
+    banknifty_spot: f64,
+    option_prices: HashMap<String, f64>,
+    last_update: Instant,
+}
+
+impl PriceCache {
+    fn new() -> Self {
+        Self {
+            banknifty_spot: 0.0,
+            option_prices: HashMap::new(),
+            last_update: Instant::now(),
+        }
+    }
+    
+    fn is_fresh(&self) -> bool {
+        self.last_update.elapsed().as_secs() < 5 // 5 second freshness
+    }
+    
+    fn update_spot(&mut self, price: f64) {
+        self.banknifty_spot = price;
+        self.last_update = Instant::now();
+    }
+}
+
+// Phase 4: Pre-computed execution data
+#[derive(Debug, Clone)]
+struct PrecomputedExecution {
+    atm_strike: u32,
+    ce_symbol: String,
+    pe_symbol: String,
+    spot_price: f64,
+    computed_at: Instant,
+}
+
+impl PrecomputedExecution {
+    fn new(spot_price: f64) -> Self {
+        let atm_strike = ((spot_price / 100.0).round() * 100.0) as u32;
+        let ce_symbol = generate_option_symbol(atm_strike, "CE");
+        let pe_symbol = generate_option_symbol(atm_strike, "PE");
+        
+        Self {
+            atm_strike,
+            ce_symbol,
+            pe_symbol,
+            spot_price,
+            computed_at: Instant::now(),
+        }
+    }
+    
+    fn is_valid(&self, current_spot: f64) -> bool {
+        let spot_drift = (current_spot - self.spot_price).abs();
+        let max_drift = 50.0; // 50 points max drift
+        
+        spot_drift < max_drift && self.computed_at.elapsed().as_secs() < 300 // 5 min validity
+    }
+    
+    fn get_symbol(&self, side: &str) -> &str {
+        match side {
+            "CE" => &self.ce_symbol,
+            "PE" => &self.pe_symbol,
+            _ => &self.pe_symbol,
+        }
+    }
+}
+
+fn generate_option_symbol(strike: u32, option_type: &str) -> String {
+    let now = Local::now();
+    let month = if now.day() > 25 { 
+        (now.month() % 12) + 1 
+    } else { 
+        now.month() 
+    };
+    let year = if month == 1 && now.month() == 12 { 
+        now.year() + 1 
+    } else { 
+        now.year() 
+    };
+    
+    let month_abbr = match month {
+        1 => "JAN", 2 => "FEB", 3 => "MAR", 4 => "APR",
+        5 => "MAY", 6 => "JUN", 7 => "JUL", 8 => "AUG",
+        9 => "SEP", 10 => "OCT", 11 => "NOV", 12 => "DEC",
+        _ => "JAN",
+    };
+    
+    format!("BANKNIFTY{}{:02}{}{}{}", 
+            year % 100, 
+            month,
+            month_abbr,
+            strike,
+            option_type)
+}
+
 lazy_static::lazy_static! {
-    static ref SIGNAL_CACHE: Mutex<Option<(Vec<Signal>, Instant)>> = Mutex::new(None);
+    static ref CANDLE_CACHE: Mutex<HashMap<String, CandleCache>> = Mutex::new(HashMap::new());
+    static ref PRICE_CACHE: Arc<RwLock<PriceCache>> = Arc::new(RwLock::new(PriceCache::new()));
+    static ref EXECUTION_CACHE: Arc<RwLock<Option<PrecomputedExecution>>> = Arc::new(RwLock::new(None));
 }
 
 #[derive(Debug, Deserialize)]
@@ -52,6 +210,7 @@ struct HistoricalDataResponse {
 }
 
 #[derive(Debug)]
+#[derive(Clone)]
 struct ParsedCandle {
     date: DateTime<Utc>,
     open: f64,
@@ -86,6 +245,7 @@ struct Signal {
 
 #[derive(Debug, Clone, Serialize)]
 struct TradeResult {
+    order_id: String,
     trade_date: String,
     trade_time: String,
     side: String,
@@ -107,6 +267,7 @@ struct TradeResult {
 }
 
 
+#[derive(Clone)]
 struct KiteClient {
     client: Client,
     api_key: &'static str,
@@ -202,6 +363,15 @@ impl KiteClient {
     }
 
     async fn get_banknifty_spot_price(&self) -> Result<f64> {
+        // Phase 3: Check cache first for instant response
+        {
+            let price_cache = PRICE_CACHE.read().await;
+            if price_cache.is_fresh() && price_cache.banknifty_spot > 0.0 {
+                return Ok(price_cache.banknifty_spot);
+            }
+        }
+        
+        // Fetch from API if cache miss or stale
         let url = "https://api.kite.trade/quote/ltp?i=NSE:NIFTY%20BANK";
         
         let response = self.client
@@ -217,9 +387,17 @@ impl KiteClient {
         
         let data: Value = response.json().await?;
         
-        data["data"]["NSE:NIFTY BANK"]["last_price"]
+        let spot_price = data["data"]["NSE:NIFTY BANK"]["last_price"]
             .as_f64()
-            .ok_or_else(|| anyhow!("Failed to parse BANKNIFTY spot price from response"))
+            .ok_or_else(|| anyhow!("Failed to parse BANKNIFTY spot price from response"))?;
+        
+        // Update cache
+        {
+            let mut price_cache = PRICE_CACHE.write().await;
+            price_cache.update_spot(spot_price);
+        }
+        
+        Ok(spot_price)
     }
 
     async fn get_option_ltp(&self, symbol: &str) -> Result<f64> {
@@ -242,6 +420,70 @@ impl KiteClient {
         data["data"][&key]["last_price"]
             .as_f64()
             .ok_or_else(|| anyhow!("Failed to parse option LTP from response"))
+    }
+
+    async fn check_order_status(&self, order_id: &str) -> Result<String> {
+        let url = format!("https://api.kite.trade/orders/{}", order_id);
+        
+        let response = self.client
+            .get(&url)
+            .header("X-Kite-Version", "3")
+            .header("Authorization", format!("token {}:{}", self.api_key, self.access_token))
+            .send()
+            .await?;
+        
+        if !response.status().is_success() {
+            return Err(anyhow!("Failed to check order status: {}", response.status()));
+        }
+        
+        let data: Value = response.json().await?;
+        
+        let status = data["data"][0]["status"]
+            .as_str()
+            .ok_or_else(|| anyhow!("Failed to parse order status"))?;
+        
+        Ok(status.to_string())
+    }
+
+    async fn wait_for_order_fill(&self, order_id: &str, timeout_seconds: u64) -> Result<bool> {
+        let start_time = std::time::Instant::now();
+        let timeout_duration = std::time::Duration::from_secs(timeout_seconds);
+        
+        loop {
+            if start_time.elapsed() > timeout_duration {
+                warn!("⏰ Order fill timeout after {} seconds for order {}", timeout_seconds, order_id);
+                return Ok(false);
+            }
+            
+            match self.check_order_status(order_id).await {
+                Ok(status) => {
+                    info!("📊 Order {} status: {}", order_id, status);
+                    
+                    match status.as_str() {
+                        "COMPLETE" => {
+                            info!("✅ Order {} filled successfully", order_id);
+                            return Ok(true);
+                        }
+                        "REJECTED" | "CANCELLED" => {
+                            warn!("❌ Order {} was {} - no position created", order_id, status);
+                            return Ok(false);
+                        }
+                        "OPEN" | "TRIGGER_PENDING" => {
+                            // Still pending, continue waiting
+                            tokio::time::sleep(tokio::time::Duration::from_secs(2)).await;
+                        }
+                        _ => {
+                            warn!("⚠️ Unknown order status: {} for order {}", status, order_id);
+                            tokio::time::sleep(tokio::time::Duration::from_secs(2)).await;
+                        }
+                    }
+                }
+                Err(e) => {
+                    warn!("❌ Failed to check order status: {}", e);
+                    tokio::time::sleep(tokio::time::Duration::from_secs(2)).await;
+                }
+            }
+        }
     }
 
     async fn place_order(&self, symbol: &str, side: &str) -> Result<TradeResult> {
@@ -287,6 +529,7 @@ impl KiteClient {
             info!("💰 Quantity: {} shares", total_quantity);
             
             Ok(TradeResult {
+                order_id: order_id.to_string(),
                 trade_date: now.format("%Y-%m-%d").to_string(),
                 trade_time: now.format("%H:%M:%S").to_string(),
                 side: side.to_string(),
@@ -297,7 +540,7 @@ impl KiteClient {
                 entry_price,
                 target_price,
                 stoploss_price,
-                exit_status: "ACTIVE".to_string(),
+                exit_status: "PLACED".to_string(),
                 exit_price: 0.0,
                 exit_time: now,
                 pnl_points: 0.0,
@@ -777,14 +1020,34 @@ async fn execute_matching_signals(signals: Vec<Signal>, kite_client: &KiteClient
         
         match execute_trade(&signal, kite_client).await {
             Ok(mut trade_result) => {
-                info!("✅ TRADE PLACED: {} - Entry: ₹{:.2}", signal.side, trade_result.entry_price);
+                info!("✅ ORDER PLACED: {} - Order ID: {} - Entry: ₹{:.2}", 
+                    signal.side, trade_result.order_id, trade_result.entry_price);
                 
-                // Start continuous monitoring
-                if let Err(e) = monitor_trade(&mut trade_result, kite_client).await {
-                    error!("❌ Trade monitoring failed: {}", e);
-                } else {
-                    info!("✅ TRADE COMPLETED: {} - PnL: ₹{:+.2}", 
-                        trade_result.side, trade_result.pnl_rupees);
+                // Wait for order fill confirmation (30 second timeout)
+                info!("⏳ Waiting for order fill confirmation...");
+                match kite_client.wait_for_order_fill(&trade_result.order_id, 30).await {
+                    Ok(true) => {
+                        // Order filled successfully - update status and start monitoring
+                        trade_result.exit_status = "ACTIVE".to_string();
+                        info!("✅ ORDER FILLED: {} - Starting monitoring", trade_result.order_id);
+                        
+                        // Start continuous monitoring
+                        if let Err(e) = monitor_trade(&mut trade_result, kite_client).await {
+                            error!("❌ Trade monitoring failed: {}", e);
+                        } else {
+                            info!("✅ TRADE COMPLETED: {} - PnL: ₹{:+.2}", 
+                                trade_result.side, trade_result.pnl_rupees);
+                        }
+                    }
+                    Ok(false) => {
+                        // Order not filled or rejected
+                        trade_result.exit_status = "NOT_FILLED".to_string();
+                        warn!("❌ ORDER NOT FILLED: {} - No position created, skipping monitoring", trade_result.order_id);
+                    }
+                    Err(e) => {
+                        error!("❌ Failed to check order status: {} - Skipping monitoring", e);
+                        trade_result.exit_status = "UNKNOWN".to_string();
+                    }
                 }
             }
             Err(e) => {
@@ -797,19 +1060,61 @@ async fn execute_matching_signals(signals: Vec<Signal>, kite_client: &KiteClient
 }
 
 async fn execute_trade(signal: &Signal, kite_client: &KiteClient) -> Result<TradeResult> {
+    let execution_start = Instant::now();
     info!("🔴 LIVE OPTIONS TRADE EXECUTION");
     
-    // Get spot price and create option symbol
-    let spot_price = kite_client.get_banknifty_spot_price().await?;
-    let option_symbol = create_option_symbol(spot_price, &signal.side);
+    // Phase 4: Use pre-computed execution data for instant execution
+    let (spot_price, option_symbol) = {
+        let execution_cache = EXECUTION_CACHE.read().await;
+        
+        if let Some(ref precomputed) = *execution_cache {
+            let current_spot = kite_client.get_banknifty_spot_price().await?;
+            
+            if precomputed.is_valid(current_spot) {
+                info!("⚡ Using pre-computed execution data");
+                (current_spot, precomputed.get_symbol(&signal.side).to_string())
+            } else {
+                info!("🔄 Recomputing execution data (spot drift detected)");
+                drop(execution_cache); // Release read lock
+                
+                let new_precomputed = PrecomputedExecution::new(current_spot);
+                let symbol = new_precomputed.get_symbol(&signal.side).to_string();
+                
+                // Update cache
+                {
+                    let mut execution_cache = EXECUTION_CACHE.write().await;
+                    *execution_cache = Some(new_precomputed);
+                }
+                
+                (current_spot, symbol)
+            }
+        } else {
+            // First time - compute and cache
+            drop(execution_cache); // Release read lock
+            let spot_price = kite_client.get_banknifty_spot_price().await?;
+            let new_precomputed = PrecomputedExecution::new(spot_price);
+            let symbol = new_precomputed.get_symbol(&signal.side).to_string();
+            
+            // Update cache
+            {
+                let mut execution_cache = EXECUTION_CACHE.write().await;
+                *execution_cache = Some(new_precomputed);
+            }
+            
+            (spot_price, symbol)
+        }
+    };
     
     info!("📊 Spot Price: ₹{:.2}", spot_price);
     info!("📊 Option Symbol: {}", option_symbol);
     info!("📊 Side: {}", signal.side);
     
-    // Place the order
+    // Place the order with optimized symbol
     let mut trade_result = kite_client.place_order(&option_symbol, &signal.side).await?;
     trade_result.symbol = option_symbol;
+    
+    let execution_time = execution_start.elapsed();
+    info!("⚡ Trade execution completed in {}ms", execution_time.as_millis());
     
     Ok(trade_result)
 }
@@ -901,18 +1206,55 @@ async fn run_continuous_monitoring() -> Result<()> {
         let mut all_signals: Vec<Signal> = Vec::new();
         let symbols = get_futures_symbols();
         
-        for symbol in &symbols {
-            match fetch_and_process_symbol(&kite_client, symbol).await {
-                Ok(signals) => {
-                    if !signals.is_empty() {
-                        println!("📈 {} generated {} signals", symbol, signals.len());
-                        all_signals.extend(signals);
+        // Phase 1 Optimization: Concurrent signal processing
+        let processing_start = Instant::now();
+        
+        let futures: Vec<_> = symbols.iter()
+            .map(|symbol| {
+                let kite_client = kite_client.clone();
+                let symbol = symbol.clone();
+                tokio::spawn(async move {
+                    (symbol.clone(), fetch_and_process_symbol(&kite_client, &symbol).await)
+                })
+            })
+            .collect();
+        
+        let results = futures::future::join_all(futures).await;
+        
+        for result in results {
+            match result {
+                Ok((symbol, signal_result)) => {
+                    match signal_result {
+                        Ok(signals) => {
+                            if !signals.is_empty() {
+                                println!("📈 {} generated {} signals", symbol, signals.len());
+                                all_signals.extend(signals);
+                            }
+                        }
+                        Err(e) => {
+                            println!("❌ Error processing {}: {}", symbol, e);
+                        }
                     }
                 }
                 Err(e) => {
-                    println!("❌ Error processing {}: {}", symbol, e);
+                    println!("❌ Task error: {}", e);
                 }
             }
+        }
+        
+        let processing_time = processing_start.elapsed();
+        println!("⚡ Concurrent processing completed in {}ms", processing_time.as_millis());
+        
+        // Phase 4: Pre-compute execution data at cycle start for instant trades
+        let precompute_start = Instant::now();
+        if let Ok(spot_price) = kite_client.get_banknifty_spot_price().await {
+            let precomputed = PrecomputedExecution::new(spot_price);
+            {
+                let mut execution_cache = EXECUTION_CACHE.write().await;
+                *execution_cache = Some(precomputed);
+            }
+            let precompute_time = precompute_start.elapsed();
+            println!("⚡ Execution data pre-computed in {}ms", precompute_time.as_millis());
         }
         
         if !all_signals.is_empty() {
@@ -925,12 +1267,12 @@ async fn run_continuous_monitoring() -> Result<()> {
                     signal.side);
             }
             
-            // Filter signals that match current date and time (ignore seconds)
+            // Execute ONLY signals that match EXACT current date and time
             let now = chrono::Local::now();
             let current_date = now.format("%Y-%m-%d").to_string();
             let current_hour_min = now.format("%H:%M").to_string();
             
-            let matching_signals: Vec<Signal> = all_signals.into_iter()
+            let current_signals: Vec<Signal> = all_signals.into_iter()
                 .filter(|signal| {
                     let signal_date = signal.time.format("%Y-%m-%d").to_string();
                     let signal_hour_min = signal.time.format("%H:%M").to_string();
@@ -938,14 +1280,20 @@ async fn run_continuous_monitoring() -> Result<()> {
                 })
                 .collect();
             
-            if !matching_signals.is_empty() {
-                println!("⚡ FOUND {} MATCHING SIGNALS FOR CURRENT TIME!", matching_signals.len());
-                // Execute trades directly (consolidated approach)
-                if let Err(e) = execute_matching_signals(matching_signals, &kite_client).await {
+            if !current_signals.is_empty() {
+                println!("⚡ EXECUTING {} SIGNALS FOR CURRENT TIME {}!", current_signals.len(), current_hour_min);
+                for signal in &current_signals {
+                    println!("  🚀 EXECUTING NOW: {} - {} signal", 
+                        signal.time.format("%Y-%m-%d %H:%M:%S IST"), 
+                        signal.side);
+                }
+                
+                // Execute trades immediately for current time signals only
+                if let Err(e) = execute_matching_signals(current_signals, &kite_client).await {
                     println!("❌ Failed to execute trades: {}", e);
                 }
             } else {
-                println!("📊 No signals match current time {}", current_hour_min);
+                println!("📊 No signals for current time {} - only historical signals found", current_hour_min);
             }
         } else {
             println!("📊 No new signals detected");
@@ -1002,10 +1350,10 @@ async fn fetch_and_process_symbol(kite_client: &KiteClient, symbol: &str) -> Res
     
     if let Some(ltp_data) = kite_response.data.get(&key) {
         let token = ltp_data.instrument_token;
-        let to = Utc::now();
-        let from = to - Duration::days(LOOKBACK_DAYS);
         
-        let candles = kite_client.get_historical_data(token, from, to).await?;
+        // Phase 2: Use cached data with incremental updates
+        let candles = get_cached_candles(kite_client, symbol, token).await?;
+        
         if !candles.is_empty() {
             let processed = process_candles(candles);
             let signals = apply_strategy(&processed);
@@ -1014,5 +1362,53 @@ async fn fetch_and_process_symbol(kite_client: &KiteClient, symbol: &str) -> Res
     }
     
     Ok(Vec::new())
+}
+
+async fn get_cached_candles(kite_client: &KiteClient, symbol: &str, token: u32) -> Result<Vec<ParsedCandle>> {
+    // Check if update is needed (quick read)
+    let should_update = {
+        let cache_map = CANDLE_CACHE.lock().unwrap();
+        cache_map.get(symbol)
+            .map(|cache| cache.should_update())
+            .unwrap_or(true)
+    };
+    
+    if should_update {
+        // Determine fetch range
+        let (from, is_initial_load) = {
+            let cache_map = CANDLE_CACHE.lock().unwrap();
+            let to = Utc::now();
+            
+            if let Some(cache) = cache_map.get(symbol) {
+                if let Some(last_candle_time) = cache.last_candle_time {
+                    (last_candle_time, false)
+                } else {
+                    (to - Duration::days(LOOKBACK_DAYS), true)
+                }
+            } else {
+                (to - Duration::days(LOOKBACK_DAYS), true)
+            }
+        };
+        
+        // Fetch new candles (outside of lock)
+        let to = Utc::now();
+        let new_candles = kite_client.get_historical_data(token, from, to).await?;
+        
+        // Update cache (quick write)
+        {
+            let mut cache_map = CANDLE_CACHE.lock().unwrap();
+            let cache = cache_map.entry(symbol.to_string()).or_insert_with(CandleCache::new);
+            cache.update_candles(new_candles);
+            
+            println!("📦 Cache {} for {}: {} candles total", 
+                    if is_initial_load { "initialized" } else { "updated" },
+                    symbol, cache.candles.len());
+        }
+    }
+    
+    // Get cached data (quick read)
+    let cache_map = CANDLE_CACHE.lock().unwrap();
+    let cache = cache_map.get(symbol).unwrap();
+    Ok(cache.get_candles())
 }
 

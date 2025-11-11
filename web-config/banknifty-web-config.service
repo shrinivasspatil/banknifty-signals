@@ -1,0 +1,15 @@
+[Unit]
+Description=BANKNIFTY Web Configuration Interface
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/web-config
+Environment=PYTHONPATH=/home/ubuntu/web-config
+ExecStart=/usr/bin/python3 /home/ubuntu/web-config/server.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

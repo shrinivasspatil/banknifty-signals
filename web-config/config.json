@@ -1,0 +1,15 @@
+{
+  "api_key": "ebrksv6c1wemxukj",
+  "api_secret": "94w1d14rnvglw5uqkibjsm69ehxm9jpc",
+  "access_token": "13TirbxwVRUdqzXcJvm7CDfUEzSD43W7",
+  "lot_size": 35,
+  "num_lots": 2,
+  "selected_contracts": [
+    "current",
+    "next",
+    "twoMonths"
+  ],
+  "target_points": 10,
+  "stoploss_points": 10,
+  "last_updated": "2025-11-10T23:43:41"
+}
