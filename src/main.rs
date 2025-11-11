@@ -422,6 +422,45 @@ impl KiteClient {
             .ok_or_else(|| anyhow!("Failed to parse option LTP from response"))
     }
 
+    async fn get_real_time_candle(&self, symbol: &str) -> Result<ParsedCandle> {
+        let url = format!("https://api.kite.trade/quote?i=NFO:{}", symbol);
+        
+        let response = self.client
+            .get(&url)
+            .header("X-Kite-Version", "3")
+            .header("Authorization", format!("token {}:{}", self.api_key, self.access_token))
+            .send()
+            .await?;
+        
+        if !response.status().is_success() {
+            return Err(anyhow!("Failed to fetch real-time quote for {}: {}", symbol, response.status()));
+        }
+        
+        let data: Value = response.json().await?;
+        let key = format!("NFO:{}", symbol);
+        let quote = &data["data"][&key];
+        
+        let open = quote["ohlc"]["open"].as_f64().unwrap_or(0.0);
+        let high = quote["ohlc"]["high"].as_f64().unwrap_or(0.0);
+        let low = quote["ohlc"]["low"].as_f64().unwrap_or(0.0);
+        let close = quote["last_price"].as_f64().unwrap_or(0.0);
+        let volume = quote["volume"].as_u64().unwrap_or(0);
+        
+        let now = Utc::now();
+        let current_minute = now.minute();
+        let aligned_minute = (current_minute / 5) * 5;
+        let candle_time = now.with_minute(aligned_minute).unwrap().with_second(0).unwrap().with_nanosecond(0).unwrap();
+        
+        Ok(ParsedCandle {
+            date: candle_time,
+            open,
+            high,
+            low,
+            close,
+            volume,
+        })
+    }
+
     async fn check_order_status(&self, order_id: &str) -> Result<String> {
         let url = format!("https://api.kite.trade/orders/{}", order_id);
         
@@ -1406,9 +1445,18 @@ async fn get_cached_candles(kite_client: &KiteClient, symbol: &str, token: u32) 
         }
     }
     
-    // Get cached data (quick read)
-    let cache_map = CANDLE_CACHE.lock().unwrap();
-    let cache = cache_map.get(symbol).unwrap();
-    Ok(cache.get_candles())
+    // Get cached data and append real-time candle
+    let mut candles = {
+        let cache_map = CANDLE_CACHE.lock().unwrap();
+        let cache = cache_map.get(symbol).unwrap();
+        cache.get_candles()
+    };
+    
+    // Add current real-time candle
+    if let Ok(real_time_candle) = kite_client.get_real_time_candle(symbol).await {
+        candles.push(real_time_candle);
+    }
+    
+    Ok(candles)
 }
 
